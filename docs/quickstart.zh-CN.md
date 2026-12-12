@@ -2,6 +2,8 @@
 
 [English](../README.md) · [项目设计与路线图](design.zh-CN.md) · [接口参考](adapters.md) · [验证记录](validation.md)
 
+RoboChord 使用 [MIT 许可证](../LICENSE)。
+
 RoboChord 让你在同一仿真任务里替换模型和 Harness。Harness 是你写的决策程序。它决定模型能看到什么、什么时候被调用、如何解读返回值、执行几步再看环境。
 
 ## 1. 无需模型和显卡，先看两种决策方式

@@ -93,3 +93,7 @@ python examples/validate_sim.py --seeds 10
 The test suite uses simulated HTTP responses and never requires an API key. State-based checks use the simulator's public observations. A goal is counted on the first step that reports success. A trace records observations and actions for inspection, without restoring a physics checkpoint.
 
 RoboChord focuses on simulation. Hardware drivers, deployment on physical robots, training pipelines and hosting models are outside the repository's scope.
+
+## License
+
+RoboChord is available under the [MIT License](LICENSE).
