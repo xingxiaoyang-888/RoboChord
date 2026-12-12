@@ -36,6 +36,9 @@ jobs:
       - name: Exercise the offline CLI
         run: |
           robochord --version
+          robochord share init configs/graph.yaml runs/feedback --title "Inspect the grasp" --author RoboChord --summary "Check feedback before placement." --profile core --tag graph
+          robochord share check runs/feedback
+          python examples/freedom.py --out runs/freedom
           robochord assets --export runs/groceries
           robochord assets --library --export runs/library
           robochord workflow runs/library/workflows/stack.yaml --check

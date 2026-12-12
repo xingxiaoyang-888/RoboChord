@@ -16,6 +16,8 @@
   <a href="#model-zoo">Model Zoo</a> ·
   <a href="#simulators">Simulators</a> ·
   <a href="assets/README.md">Assets</a> ·
+  <a href="https://github.com/xingxiaoyang-888/RoboChord-Hub">Workflow Hub</a> ·
+  <a href="https://github.com/xingxiaoyang-888/RoboChord/discussions">Discussions</a> ·
   <a href="#examples">Examples</a> ·
   <a href="docs/validation.md">Validation</a>
 </p>
@@ -85,6 +87,8 @@ The runner checks actions against the environment's tools, enforces step and mod
 ## Build your agent
 
 Start with the part you want to change. Keep the rest of the experiment fixed.
+
+[Explore the six design choices](docs/design.md) or run `python examples/freedom.py --out runs/freedom` from the repository root. The experiment saves one baseline, five controlled variations and an offline comparison of the recordings.
 
 | Design choice | Research question | Where to start |
 | --- | --- | --- |
@@ -166,6 +170,17 @@ Run these from the repository root. The first three examples use only the core i
 | [One policy, two robots](examples/embodiment.py) | Translate the same XYZ goal into different native controls. Requires [MuJoCo and PyBullet](docs/embodiment.md). | `python examples/embodiment.py --backend both` |
 
 [More workflows](docs/workflows.md#recipes) · [Compare on matched seeds](docs/experiments.md) · [Rescore recordings](docs/evaluation.md)
+
+## Share a workflow
+
+Publish a design someone else can inspect and adapt. [RoboChord Hub](https://github.com/xingxiaoyang-888/RoboChord-Hub) hosts the official workflows and community contributions. Each folder contains a runnable recipe, a metadata card and a short guide.
+
+```bash
+robochord share init configs/graph.yaml drafts/my-graph --title "Feedback after each pick" --author "Your public name" --summary "Use the observed grasp to choose the next action." --profile core --tag graph --derived-from feedback-sort
+robochord share check drafts/my-graph
+```
+
+Change the design, record the difference in the bundle README and open a pull request in the Hub. Both commands run locally. [Sharing guide](docs/sharing.md) · [Show a design](https://github.com/xingxiaoyang-888/RoboChord/discussions/categories/show-and-tell) · [Ask a question](https://github.com/xingxiaoyang-888/RoboChord/discussions/categories/q-a)
 
 ## Model Zoo
 

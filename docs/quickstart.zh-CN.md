@@ -1,6 +1,6 @@
 # 从第一条动作开始
 
-[English](../README.md) · [项目设计与路线图](design.zh-CN.md) · [接口参考](adapters.md) · [验证记录](validation.md)
+[English](../README.md) · [六项设计自由](freedom.zh-CN.md) · [分享工作流](sharing.zh-CN.md) · [项目设计与路线图](design.zh-CN.md) · [接口参考](adapters.md) · [验证记录](validation.md)
 
 RoboChord 使用 [MIT 许可证](../LICENSE)。
 

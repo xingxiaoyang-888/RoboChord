@@ -16,6 +16,8 @@
   <a href="#模型库">模型库</a> ·
   <a href="#仿真环境">仿真环境</a> ·
   <a href="assets/README.zh-CN.md">资产库</a> ·
+  <a href="https://github.com/xingxiaoyang-888/RoboChord-Hub">工作流社区</a> ·
+  <a href="https://github.com/xingxiaoyang-888/RoboChord/discussions">讨论区</a> ·
   <a href="#实验示例">实验示例</a> ·
   <a href="docs/validation.md">验证记录</a>
 </p>
@@ -83,6 +85,8 @@ python agent.py
 运行器负责校验动作、限制仿真步数和模型调用次数，并记录轨迹。通过 Harness 收到的模型接口发出请求，运行器才能将调用计入预算。
 
 ## 搭建你的智能体
+
+查看[六项设计自由的对照实验](docs/freedom.zh-CN.md)，或在仓库根目录运行 `python examples/freedom.py --out runs/freedom`。脚本会保存一份基线、五份单变量对照轨迹，再对同一批记录离线重评。
 
 先选一个你想改变的设计，其余实验条件可以保持不变。
 
@@ -166,6 +170,17 @@ python examples/compose.py --reverse --out runs/reverse
 | [一个策略，两种机器人](examples/embodiment.py) | 将同一类 XYZ 目标翻译成两种机器人指令。需要 [MuJoCo 和 PyBullet](docs/embodiment.md)。 | `python examples/embodiment.py --backend both` |
 
 [更多工作流](docs/workflows.md#recipes) · [用相同种子比较实验](docs/experiments.md) · [给历史轨迹重新打分](docs/evaluation.md)
+
+## 分享你的工作流
+
+[RoboChord Hub](https://github.com/xingxiaoyang-888/RoboChord-Hub) 收录官方工作流和社区投稿。每份设计包含可运行的配置、元数据卡片和复现说明。先在本地打包并检查。
+
+```bash
+robochord share init configs/graph.yaml drafts/my-graph --title "抓取后再做决策" --author "你的公开署名" --summary "根据刚刚抓到的物体决定下一步动作。" --profile core --tag graph --derived-from feedback-sort
+robochord share check drafts/my-graph
+```
+
+改动一个设计选择，在包内的 README 写清观察到的差异，再向 Hub 提交 Pull Request。这两条命令都不会自动上传文件。[投稿规范](docs/sharing.zh-CN.md) · [展示作品](https://github.com/xingxiaoyang-888/RoboChord/discussions/categories/show-and-tell) · [提问](https://github.com/xingxiaoyang-888/RoboChord/discussions/categories/q-a)
 
 ## 模型库
 

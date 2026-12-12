@@ -2,6 +2,8 @@
 
 ## 0.5.0 · Unreleased
 
+- Package workflows with `robochord share init` and validate them offline with `robochord share check`. See the [v1 card specification](docs/sharing.md) and [six independent design choices](docs/design.md).
+
 - Build MuJoCo scenes with four stages, articulated fixtures, contact materials, a gantry and [local robot models](assets/robots.md). Run [nine workflows](assets/README.md) with interchangeable harnesses. Export the collection with `robochord assets --library --export lab`. Existing groceries commands are unchanged.
 - Place [12 CC0 objects](assets/README.md) in MuJoCo, export a portable MJCF and URDF collection with `robochord assets --export`, and compare contact trajectories in the [pushing example](examples/push_object.py).
 - Start an editable offline project with `robochord init my-agent`. The wheel includes a Python entry point, a workflow and a short guide.

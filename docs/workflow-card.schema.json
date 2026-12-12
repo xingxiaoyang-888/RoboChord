@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RoboChord workflow card v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "author",
+    "summary",
+    "profile",
+    "license",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 100
+    },
+    "author": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 80
+    },
+    "summary": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 300
+    },
+    "profile": {
+      "enum": [
+        "core",
+        "sim",
+        "external"
+      ]
+    },
+    "license": {
+      "const": "MIT"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 32
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true
+    },
+    "derived_from": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    }
+  }
+}

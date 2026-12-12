@@ -74,6 +74,19 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Create an editable, offline Python and YAML project")
     init.add_argument("directory", type=Path, help="New directory to create")
+    share = commands.add_parser("share", help="Prepare or check a workflow contribution offline")
+    modes = share.add_subparsers(dest="share_mode", required=True)
+    package = modes.add_parser("init", help="Create an editable workflow bundle")
+    package.add_argument("workflow", type=Path)
+    package.add_argument("directory", type=Path, help="A new or empty folder named after the ID")
+    package.add_argument("--title", required=True)
+    package.add_argument("--author", required=True)
+    package.add_argument("--summary", required=True)
+    package.add_argument("--profile", choices=["core", "sim", "external"], required=True)
+    package.add_argument("--tag", action="append", required=True, dest="tags")
+    package.add_argument("--derived-from", help="Parent workflow ID")
+    check = modes.add_parser("check", help="Validate a bundle without executing it")
+    check.add_argument("directory", type=Path)
     assets = commands.add_parser("assets", help="List or export the bundled simulation objects")
     assets.add_argument(
         "--library",
@@ -290,6 +303,22 @@ def main(argv: list[str] | None = None) -> int:
 
             create_project(args.directory)
             print(f"Created {args.directory}. Run python agent.py from inside that folder.")
+            return 0
+        if args.command == "share":
+            from .sharing import check_bundle, create_bundle
+
+            if args.share_mode == "init":
+                create_bundle(
+                    args.workflow,
+                    args.directory,
+                    title=args.title,
+                    author=args.author,
+                    summary=args.summary,
+                    profile=args.profile,
+                    tags=args.tags,
+                    derived_from=args.derived_from,
+                )
+            _print_json(check_bundle(args.directory))
             return 0
         if args.command == "assets":
             _assets(args)

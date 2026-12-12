@@ -1,5 +1,7 @@
 # Contributing
 
+For a new experiment that works with the public API, [package your workflow](docs/sharing.md) and submit it to [RoboChord Hub](https://github.com/xingxiaoyang-888/RoboChord-Hub). Changes to the SDK, built-in examples or simulator integrations belong here. Use [Discussions](https://github.com/xingxiaoyang-888/RoboChord/discussions) for research questions, demonstrations and proposals.
+
 Start with a reproducible script that imports the public API. For new model adapters, document the reply type and provide an offline fixture. For harnesses, show which model calls are skipped or repeated. For simulators, document observation fields, units, action limits and goal semantics.
 
 Run these checks from a fresh Python environment at the repository root.

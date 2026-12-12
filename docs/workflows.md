@@ -1,5 +1,7 @@
 # Run or edit a workflow
 
+[Share a workflow](sharing.md) · [Explore official workflows](https://github.com/xingxiaoyang-888/RoboChord-Hub/tree/main/official) · [Compare six design choices](design.md)
+
 A workflow is a YAML or JSON mapping. Choose `harness` and `environment`, then supply a `model` or a set of named `models` for graph and local harnesses. The `task` and `evaluation` sections are optional. The SDK reads data only. No YAML field imports code or resolves environment variables. Start with the [offline sorting file](../configs/tabletop.yaml).
 
 ```bash
