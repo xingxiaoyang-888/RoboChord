@@ -13,13 +13,16 @@ from .contracts import (
     Turn,
 )
 from .episode import Episode
+from .experiments import Comparison, compare
 from .harnesses import Chunked, JsonHarness, Stepwise
 from .runtime import Agent
+from .skills import Skill, SkillHarness
 
 __all__ = [
     "Action",
     "Agent",
     "Chunked",
+    "Comparison",
     "ContractError",
     "Environment",
     "Episode",
@@ -28,8 +31,11 @@ __all__ = [
     "Model",
     "Observation",
     "Request",
+    "Skill",
+    "SkillHarness",
     "Stepwise",
     "Tool",
     "Transition",
     "Turn",
+    "compare",
 ]

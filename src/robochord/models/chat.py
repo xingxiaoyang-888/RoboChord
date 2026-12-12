@@ -4,10 +4,67 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 from dataclasses import asdict
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..contracts import Action, ContractError, Request
+
+
+class ChatError(ContractError):
+    """A transport or provider error with a sanitized, user-facing message."""
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _endpoint(base_url: str, authenticated: bool) -> tuple[str, bool]:
+    """Resolve the final endpoint before attaching any credentials."""
+    if not isinstance(base_url, str) or any(
+        not c.isprintable() or c.isspace() or c in "\\?#" for c in base_url
+    ):
+        raise ValueError("Use an HTTP(S) base URL without whitespace, query or fragment")
+    try:
+        parsed = urlsplit(base_url)
+        host, port = parsed.hostname, parsed.port
+    except ValueError:
+        raise ValueError("Invalid chat base URL. Check the hostname and port") from None
+    if (
+        parsed.scheme not in ("http", "https")
+        or not host
+        or port == 0
+        or parsed.netloc.endswith(":")
+        or "@" in parsed.netloc
+        or "%" in parsed.netloc
+    ):
+        raise ValueError("Use an absolute HTTP(S) base URL without embedded credentials")
+    loopback = host in ("localhost", "127.0.0.1", "::1")
+    if authenticated and parsed.scheme == "http" and not loopback:
+        raise ValueError("Use HTTPS to send an API key outside localhost")
+    url = base_url.rstrip("/")
+    if not parsed.path.rstrip("/").endswith("/chat/completions"):
+        url += "/chat/completions"
+    return url, loopback
+
+
+def _status_error(status: int) -> ChatError:
+    if 300 <= status < 400:
+        hint = "Redirect refused. Set base_url to the final API endpoint"
+    elif status in (401, 403):
+        hint = "Check the API key and model access"
+    elif status == 404:
+        hint = "Check the API prefix and model ID"
+    elif status in (400, 422):
+        hint = "Check support for function tools and image inputs, or try text mode"
+    elif status == 429:
+        hint = "Check the provider quota and retry later"
+    elif status >= 500:
+        hint = "Check the model service and retry later"
+    else:
+        hint = "Check the model service configuration"
+    return ChatError(f"Chat endpoint returned HTTP {status}. {hint}", status_code=status)
 
 
 class _Endpoint:
@@ -22,10 +79,21 @@ class _Endpoint:
         timeout: float = 45.0,
         client: Any = None,
     ) -> None:
-        if not model.strip() or not base_url.strip():
-            raise ValueError("Provide a chat model and base URL, including its API prefix")
-        self.label = model
-        self._url = base_url.rstrip("/") + "/chat/completions"
+        if not isinstance(model, str) or not model.strip() or not model.isprintable():
+            raise ValueError("Provide a non-empty chat model ID")
+        if api_key is not None and (
+            not isinstance(api_key, str) or any(not 33 <= ord(c) <= 126 for c in api_key)
+        ):
+            raise ValueError("Provide a raw API key without whitespace or control characters")
+        if (
+            isinstance(timeout, bool)
+            or not isinstance(timeout, (int, float))
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("Chat timeout must be a finite positive number of seconds")
+        self.label = model.strip()
+        self._url, self._loopback = _endpoint(base_url, bool(api_key))
         self._key = api_key
         self._timeout = timeout
         self._client = client
@@ -59,26 +127,47 @@ class _Endpoint:
         }
 
     def _message(self, request: Request) -> dict[str, Any]:
-        if self._client is None:
-            try:
-                import httpx
-            except ImportError as exc:
-                raise ImportError("Install robochord[chat] to use ChatModel") from exc
-            client = httpx
-        else:
-            client = self._client
-        headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
-        response = client.post(
-            self._url, json=self.payload(request), headers=headers, timeout=self._timeout
-        )
-        response.raise_for_status()
         try:
-            message = response.json()["choices"][0]["message"]
+            import httpx
+        except ImportError as exc:
+            raise ImportError("Install robochord[chat] to use chat adapters") from exc
+        headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
+        options: dict[str, Any] = {
+            "json": self.payload(request),
+            "headers": headers,
+            "timeout": self._timeout,
+            "follow_redirects": False,
+        }
+        try:
+            if self._client is None:
+                # A proxy configured for Internet traffic must not receive local requests.
+                response = httpx.post(self._url, trust_env=not self._loopback, **options)
+            else:
+                response = self._client.post(self._url, **options)
+        except (httpx.TimeoutException, TimeoutError):
+            raise ChatError(
+                "Chat request timed out. Check the service or increase timeout"
+            ) from None
+        except (httpx.HTTPError, httpx.InvalidURL, OSError, ValueError):
+            raise ChatError(
+                "Chat request failed. Check the endpoint, network and TLS settings"
+            ) from None
+        if not 200 <= response.status_code < 300:
+            raise _status_error(response.status_code)
+        try:
+            choice = response.json()["choices"][0]
+            message = choice["message"]
             if not isinstance(message, dict):
                 raise ValueError("Invalid message")
-            return message
-        except (TypeError, ValueError, KeyError, IndexError) as exc:
-            raise ContractError("Expected a chat completion with a message") from exc
+        except (TypeError, ValueError, KeyError, IndexError, RecursionError):
+            raise ChatError(
+                "Expected a non-streaming Chat Completions response with choices[0].message"
+            ) from None
+        if choice.get("finish_reason") == "length":
+            raise ChatError("Model output was truncated. Increase the service output limit")
+        if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
+            raise ChatError("The model declined the request. Review the task and observations")
+        return message
 
 
 class TextChatModel(_Endpoint):
@@ -86,8 +175,8 @@ class TextChatModel(_Endpoint):
 
     def propose(self, request: Request) -> str:
         text = self._message(request).get("content")
-        if not isinstance(text, str):
-            raise ContractError("Expected text in the message content")
+        if not isinstance(text, str) or not text.strip():
+            raise ChatError("Expected non-empty message content. Check support for text replies")
         return text
 
 
@@ -110,21 +199,28 @@ class ChatModel(_Endpoint):
         return payload
 
     def propose(self, request: Request) -> list[Action]:
+        calls = self._message(request).get("tool_calls")
+        if not isinstance(calls, list) or not calls:
+            raise ChatError("Expected function tool calls. Check tool support or try text mode")
+        if len(calls) > request.max_actions:
+            raise ChatError(f"Too many tool calls. Requested at most {request.max_actions}")
         try:
-            calls = self._message(request)["tool_calls"]
-            if not isinstance(calls, list) or not 1 <= len(calls) <= request.max_actions:
-                raise ValueError("Wrong number of tool calls")
             actions = []
             for call in calls:
                 if call["type"] != "function":
                     raise ValueError("Only function calls are accepted")
                 func = call["function"]
-                args = json.loads(func["arguments"])
-                if not isinstance(args, dict) or not isinstance(func["name"], str):
+                args = func["arguments"]
+                if isinstance(args, str):
+                    args = json.loads(args)
+                if (
+                    not isinstance(args, dict)
+                    or not isinstance(func["name"], str)
+                    or not func["name"].strip()
+                ):
                     raise ValueError("Invalid function arguments")
+                json.dumps(args, allow_nan=False)
                 actions.append(Action(func["name"], args))
             return actions
-        except (TypeError, ValueError, KeyError, IndexError) as exc:
-            raise ContractError(
-                "Expected valid function tool calls within the requested budget"
-            ) from exc
+        except (TypeError, ValueError, KeyError, RecursionError):
+            raise ChatError("Expected named function calls with JSON object arguments") from None

@@ -1,0 +1,22 @@
+# Changelog
+
+## 0.2.0 · 2026-12-12
+
+### Model and harness workflows
+
+- Plan with a small vocabulary of skills. `SkillHarness` checks the selected skill and the runner checks the expanded native actions. Follow a [Fetch planner](examples/pick_skills.py) or [run a small language model on CPU](docs/chat.md).
+- Set `max_calls` independently of `max_steps`. Inspect a partial episode after a decision or simulator failure through `agent.last_episode`.
+- Inspect a task's tools with `robochord inspect` and run [matched comparisons](docs/experiments.md) with `robochord compare` or Python factories.
+- Load a version 1 JSON trace with `Episode.load` or `robochord replay`. The self-contained report links skill selections to actions, model calls, goal distance when available and the stop reason.
+
+### Fixes and upgrade notes
+
+- Camera capture now preserves the dynamics used by the state-only controller. Re-run older RGB experiments before comparing schedules.
+- The runtime snapshots mutable observations, histories and actions. Direct simulator calls reject invalid or out-of-bounds vectors before conversion.
+- HTTP adapters reject redirects, credentials in URLs, fragments and query strings. Pass the final endpoint and supply credentials separately. See [connection requirements](docs/chat.md#connect-a-service).
+- Version 1 recordings from 0.1 remain readable. New fields for skills, call budgets and errors are optional. Image retention in CLI traces is opt-in via `--rgb --save-images`.
+
+## 0.1.0 · 2026-12-12
+
+- Introduced the typed model, harness and environment interfaces, synchronous runner, HTTP adapters, offline sorting task, four MuJoCo presets and HTML reports.
+- Added the MIT license, example adapters, Chinese quickstart and continuous integration.

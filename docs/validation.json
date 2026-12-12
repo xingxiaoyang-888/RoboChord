@@ -1,0 +1,563 @@
+{
+  "packages": {
+    "gymnasium": "1.4.0",
+    "gymnasium-robotics": "1.4.2",
+    "mujoco": "3.3.7",
+    "numpy": "2.2.6"
+  },
+  "rgb": false,
+  "results": [
+    {
+      "env": "FetchReach-v4",
+      "policy": "DemoPolicy",
+      "harness": "Stepwise",
+      "budget": 50,
+      "episodes": 10,
+      "successes": 10,
+      "mean_steps": 4,
+      "mean_calls": 4,
+      "runs": [
+        {
+          "seed": 0,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 5,
+          "reward": -4.0
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 5,
+          "reward": -4.0
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "stop": "success",
+          "steps": 3,
+          "calls": 3,
+          "reward": -2.0
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 5,
+          "reward": -4.0
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 5,
+          "reward": -4.0
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "stop": "success",
+          "steps": 3,
+          "calls": 3,
+          "reward": -2.0
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "stop": "success",
+          "steps": 1,
+          "calls": 1,
+          "reward": 0.0
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "stop": "success",
+          "steps": 4,
+          "calls": 4,
+          "reward": -3.0
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 5,
+          "reward": -4.0
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "stop": "success",
+          "steps": 4,
+          "calls": 4,
+          "reward": -3.0
+        }
+      ]
+    },
+    {
+      "env": "FetchReach-v4",
+      "policy": "DemoPolicy",
+      "harness": "Chunked(4)",
+      "budget": 50,
+      "episodes": 10,
+      "successes": 10,
+      "mean_steps": 3.9,
+      "mean_calls": 1.6,
+      "runs": [
+        {
+          "seed": 0,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 2,
+          "reward": -4.0
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 2,
+          "reward": -4.0
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "stop": "success",
+          "steps": 3,
+          "calls": 1,
+          "reward": -2.0
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 2,
+          "reward": -4.0
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 2,
+          "reward": -4.0
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "stop": "success",
+          "steps": 3,
+          "calls": 1,
+          "reward": -2.0
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "stop": "success",
+          "steps": 1,
+          "calls": 1,
+          "reward": 0.0
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "stop": "success",
+          "steps": 4,
+          "calls": 2,
+          "reward": -3.0
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "stop": "success",
+          "steps": 5,
+          "calls": 2,
+          "reward": -4.0
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "stop": "success",
+          "steps": 3,
+          "calls": 1,
+          "reward": -2.0
+        }
+      ]
+    },
+    {
+      "env": "FetchPickAndPlace-v4",
+      "policy": "DemoPolicy",
+      "harness": "Stepwise",
+      "budget": 50,
+      "episodes": 10,
+      "successes": 10,
+      "mean_steps": 26.5,
+      "mean_calls": 26.5,
+      "runs": [
+        {
+          "seed": 0,
+          "success": true,
+          "stop": "success",
+          "steps": 32,
+          "calls": 32,
+          "reward": -31.0
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "stop": "success",
+          "steps": 30,
+          "calls": 30,
+          "reward": -29.0
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "stop": "success",
+          "steps": 25,
+          "calls": 25,
+          "reward": -24.0
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "stop": "success",
+          "steps": 27,
+          "calls": 27,
+          "reward": -26.0
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "stop": "success",
+          "steps": 30,
+          "calls": 30,
+          "reward": -29.0
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "stop": "success",
+          "steps": 22,
+          "calls": 22,
+          "reward": -21.0
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "stop": "success",
+          "steps": 23,
+          "calls": 23,
+          "reward": -22.0
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "stop": "success",
+          "steps": 27,
+          "calls": 27,
+          "reward": -26.0
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "stop": "success",
+          "steps": 24,
+          "calls": 24,
+          "reward": -23.0
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "stop": "success",
+          "steps": 25,
+          "calls": 25,
+          "reward": -24.0
+        }
+      ]
+    },
+    {
+      "env": "FetchPickAndPlace-v4",
+      "policy": "DemoPolicy",
+      "harness": "Chunked(4)",
+      "budget": 50,
+      "episodes": 10,
+      "successes": 10,
+      "mean_steps": 25.9,
+      "mean_calls": 10.9,
+      "runs": [
+        {
+          "seed": 0,
+          "success": true,
+          "stop": "success",
+          "steps": 31,
+          "calls": 13,
+          "reward": -30.0
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "stop": "success",
+          "steps": 29,
+          "calls": 11,
+          "reward": -28.0
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "stop": "success",
+          "steps": 25,
+          "calls": 10,
+          "reward": -24.0
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "stop": "success",
+          "steps": 27,
+          "calls": 11,
+          "reward": -26.0
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "stop": "success",
+          "steps": 29,
+          "calls": 11,
+          "reward": -28.0
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "stop": "success",
+          "steps": 22,
+          "calls": 10,
+          "reward": -21.0
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "stop": "success",
+          "steps": 22,
+          "calls": 10,
+          "reward": -21.0
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "stop": "success",
+          "steps": 27,
+          "calls": 12,
+          "reward": -26.0
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "stop": "success",
+          "steps": 23,
+          "calls": 10,
+          "reward": -22.0
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "stop": "success",
+          "steps": 24,
+          "calls": 11,
+          "reward": -23.0
+        }
+      ]
+    },
+    {
+      "env": "HandReach-v3",
+      "policy": "HandReachPolicy",
+      "harness": "Stepwise",
+      "budget": 50,
+      "episodes": 10,
+      "successes": 9,
+      "mean_steps": 21,
+      "mean_calls": 21,
+      "runs": [
+        {
+          "seed": 0,
+          "success": true,
+          "stop": "success",
+          "steps": 17,
+          "calls": 17,
+          "reward": -16.0
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "stop": "success",
+          "steps": 19,
+          "calls": 19,
+          "reward": -18.0
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "stop": "success",
+          "steps": 19,
+          "calls": 19,
+          "reward": -18.0
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "stop": "success",
+          "steps": 1,
+          "calls": 1,
+          "reward": 0.0
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "stop": "success",
+          "steps": 31,
+          "calls": 31,
+          "reward": -30.0
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "stop": "success",
+          "steps": 1,
+          "calls": 1,
+          "reward": 0.0
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "stop": "success",
+          "steps": 37,
+          "calls": 37,
+          "reward": -36.0
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "stop": "success",
+          "steps": 16,
+          "calls": 16,
+          "reward": -15.0
+        },
+        {
+          "seed": 8,
+          "success": false,
+          "stop": "truncated",
+          "steps": 50,
+          "calls": 50,
+          "reward": -50.0
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "stop": "success",
+          "steps": 19,
+          "calls": 19,
+          "reward": -18.0
+        }
+      ]
+    },
+    {
+      "env": "Humanoid-v5",
+      "policy": "ZeroPolicy",
+      "harness": "Stepwise",
+      "budget": 10,
+      "episodes": 10,
+      "successes": null,
+      "mean_steps": 10,
+      "mean_calls": 10,
+      "runs": [
+        {
+          "seed": 0,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 47.59927324583825
+        },
+        {
+          "seed": 1,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 47.58401805648707
+        },
+        {
+          "seed": 2,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 49.97482601802583
+        },
+        {
+          "seed": 3,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 50.18869776823314
+        },
+        {
+          "seed": 4,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 50.00257894089911
+        },
+        {
+          "seed": 5,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 45.68590670712287
+        },
+        {
+          "seed": 6,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 46.94031907578693
+        },
+        {
+          "seed": 7,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 49.90184668816657
+        },
+        {
+          "seed": 8,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 46.754780930343415
+        },
+        {
+          "seed": 9,
+          "success": null,
+          "stop": "budget",
+          "steps": 10,
+          "calls": 10,
+          "reward": 43.82136264798426
+        }
+      ]
+    }
+  ]
+}

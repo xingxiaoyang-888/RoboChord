@@ -1,4 +1,4 @@
-# Validation record · 0.1.0
+# Validation record · 0.2.0
 
 The following are offline integration checks. They exercise the SDK with deterministic state-based policies. They do not measure a foundation model's ability to follow instructions.
 
@@ -9,6 +9,7 @@ python -m pip install -e ".[sim,chat,dev]"
 python -m pytest -q
 python examples/compare.py
 python examples/validate_sim.py --seeds 10 --out runs/validation.json
+robochord compare pick --seeds 0 1 2 3 4 5 6 7 8 9 --chunks 1 4 --out runs/paired-pick
 ```
 
 Use a fresh environment per run. The script instantiates fresh simulator and policy objects for each seed, runs without rendering and records all per-seed outcomes. The two Fetch schedules each use the same ten seeds, 0 through 9. Task success is the first positive `info["is_success"]`. Budgets are 50 steps except for the ten-step humanoid check.
@@ -22,7 +23,13 @@ Use a fresh environment per run. The script instantiates fresh simulator and pol
 | HandReach-v3 | HandReachPolicy | Stepwise | 9/10 | 21.0 | 21.0 |
 | Humanoid-v5 | ZeroPolicy | Stepwise | Unscored | 10.0 | 10.0 |
 
-These aggregates matched on Windows x86-64 with Python 3.10.11 and Linux x86-64 with Python 3.10.12. Both systems passed 51 tests. The Linux run installed the built wheel. Tests covered real MuJoCo state transitions, tool validation, budget enforcement, custom harnesses, trace serialization and simulated chat responses. No paid endpoint, trained VLA weights, real hardware, GPU throughput or Linux camera rendering was tested.
+The [per-seed results](validation.json) cover 60 simulator episodes on Windows x86-64, Python 3.10.11. A separate paired run reproduced both pick rows after checking the initial observations. The 123 local tests include HTTP loopback services, malformed recordings, budget stops, interruption, simulator transitions and report generation. See [CI](https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml) for cross-platform checks.
+
+### Additional integration checks
+
+- On seeds 2 and 7, all four presets produced matching state, actions, rewards and stops with the camera on and off. The camera adds JPEG frames. The comparison excludes images and wall-clock timings.
+- `python examples/pick_skills.py --seed 2 --rgb` reached the Fetch goal with 10 skill selections and 25 executed actions. This example uses a rule-based planner with access to the block and gripper positions.
+- The [local text example](chat.md#run-a-small-checkpoint-on-cpu) used a real SmolLM2 checkpoint to rank available choices in the symbolic task. Its three model calls used six forward passes. The HTTP integration tests use local fixtures. No hosted inference service or trained VLA was evaluated.
 
 ## Inspect the limits
 

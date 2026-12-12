@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "robochord"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compose model adapters, agent harnesses and robot simulations."
 readme = "README.md"
 license = "MIT"
@@ -15,6 +15,9 @@ keywords = ["robotics", "agents", "simulation", "mujoco"]
 
 [project.urls]
 Repository = "https://github.com/xingxiaoyang-888/RoboChord"
+Documentation = "https://github.com/xingxiaoyang-888/RoboChord/tree/main/docs"
+Issues = "https://github.com/xingxiaoyang-888/RoboChord/issues"
+Changelog = "https://github.com/xingxiaoyang-888/RoboChord/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # Keep the tested simulation stack together. See docs/validation.md for the Linux check.

@@ -8,9 +8,11 @@ RoboChord 让你在同一仿真任务里替换模型和 Harness。Harness 是你
 
 ## 1. 无需模型和显卡，先看两种决策方式
 
-进入仓库根目录，使用 Python 3.10 或更新版本。推荐在独立虚拟环境中运行。
+使用 Python 3.10 或更新版本。推荐在独立虚拟环境中运行。
 
 ```bash
+git clone https://github.com/xingxiaoyang-888/RoboChord.git
+cd RoboChord
 python -m venv .venv
 ```
 
@@ -41,6 +43,7 @@ python examples/custom_harness.py
 
 ```bash
 python -m pip install -e ".[sim]"
+python -m robochord inspect pick
 python -m robochord run reach
 python -m robochord run pick --seed 2 --chunk 4 --rgb --report runs/pick.html
 python -m robochord run hand --seed 7 --rgb --report runs/hand.html
@@ -52,17 +55,38 @@ python -m robochord run humanoid --steps 10 --trace runs/humanoid.json
 - `humanoid` 运行 17 维零控制，验证接口、奖励与终止逻辑。行走策略由使用者提供。
 - 无图形环境时去掉 `--rgb`。状态模式不需要图形上下文。选择 `--rgb` 会在结构化状态之外再提供相机图像。
 
+### 用五种技能控制抓取
+
+```bash
+python examples/pick_skills.py --seed 2 --rgb --trace runs/skills.json --report runs/skills.html
+```
+
+在回放里选中 `grasp` 或 `carry`，查看一次高层选择对应哪些底层控制向量。这个例子用离线规划器在五种技能里做选择。你可以只替换 [PickPlanner](../examples/pick_skills.py)，保留同一套技能和仿真任务。
+
 ## 4. 接入真正的模型
+
+没有在线服务时，可以用 [CPU 示例](chat.md#run-a-small-checkpoint-on-cpu) 在本地运行 SmolLM2-135M。它对剩余的候选颜色打分，`SkillHarness` 将选择展开成抓取和放置。这个任务只检验接口能否协作，所有可选颜色都是合法选择。
+
+已有服务时可以直接使用 HTTP 适配器。
 
 ```bash
 python -m pip install -e ".[chat]"
-python -m robochord run tabletop --model text --base-url http://localhost:8000/v1 --chat-model my-model --steps 8
+python -m robochord run tabletop --model text --base-url http://localhost:8000/v1 --chat-model my-model --steps 8 --max-calls 8 --timeout 30
 ```
 
 将地址和模型名称换成你已经部署的服务。需要密钥时通过环境变量 `ROBOCHORD_API_KEY` 提供。支持原生函数调用的模型可以把 `text` 换成 `chat`。给兼容多模态的服务传图，需额外安装仿真依赖并选择物理环境，加上 `--rgb`。调用会把任务、状态、近期动作及启用的相机图像发往该地址。
 
 如果已有本地 VLA，参考 [policy_adapter.py](../examples/policy_adapter.py)。替换 `reach` 函数，做好观测预处理、动作反归一化和维度映射，返回环境使用的原生动作。示例中的函数只演示接口，没有加载训练权重。
 
-## 5. 怎么读结果
+## 5. 做一次可复现的对照
 
-`model_calls` 统计通过本轮模型接口发出的调用，包含本地规则策略。`steps` 是真正调用环境的次数。`stop` 标明为什么停止，`success` 是环境提供的判定。值为 `null` 代表没有成功标记，汇总成功率时应单列。`--trace` 输出不含图像的 JSON，`--report` 输出可离线打开的 HTML。分享日志前请检查任务文本、状态和相机内容。
+```bash
+python -m robochord compare pick --seeds 2 7 --chunks 1 4 --out runs/pair
+python -m robochord replay runs/pair/case-02-seed-7.json --report runs/review.html
+```
+
+打开 `runs/pair/comparison.json`，第一组是基线。第二组在相同种子下每次最多执行四步，再把最新观测交给策略。两组都使用同一个状态反馈控制器。每次对照请换一个空目录，避免覆盖已有记录。想比较不同模型或自定义 Harness，可以在 [Python 示例](experiments.md#bring-your-own-cases) 中替换工厂函数。
+
+## 6. 怎么读结果
+
+`model_calls` 统计通过本轮模型接口发出的调用，包含本地规则策略。`steps` 是真正调用环境的次数。`stop` 标明为什么停止，`success` 是环境提供的判定。值为 `null` 代表没有成功标记，汇总成功率时应单列。`--max-calls` 限制单回合的模型调用，下一次超额请求会在调用前触发 `call_budget`。`run --trace` 默认只保存状态，配合 `--rgb --save-images` 才保留相机帧，`--report` 输出可离线打开的 HTML。分享日志前请检查任务文本、状态和相机内容。

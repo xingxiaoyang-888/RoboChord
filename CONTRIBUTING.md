@@ -13,6 +13,8 @@ python -m pytest -q
 python -m build
 ```
 
+For an SDK-only change, install `.[dev,chat]` and run `python -m pytest -q --ignore=tests/test_sim.py`. Simulation changes should include a fixed seed and a check with rendering enabled when relevant. Use `python examples/validate_sim.py --seeds 10` to compare the [reference results](docs/validation.md). Separate changes to the reference policies from changes to the runtime so results are easier to attribute.
+
 Keep optional dependencies out of the core import path. Do not commit API keys, local endpoints with credentials, recorded private data, simulator binaries or model checkpoints. For a change to trace semantics, document the format version and test both serialization and report generation.
 
 Please include a fixed seed and the smallest relevant command in bug reports. For unexpected physical behavior, include the simulator ID and dependency versions. For extension design, see the [adapter guide](docs/adapters.md).

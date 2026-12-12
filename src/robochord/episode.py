@@ -28,6 +28,7 @@ class Decision:
     model_calls: int
     proposed: int
     elapsed_ms: float
+    skill: Action | None = None
 
 
 @dataclass(frozen=True)
@@ -42,9 +43,13 @@ class Episode:
     decisions: tuple[Decision, ...]
     steps: tuple[Step, ...]
     stop: str
+    max_calls: int | None = None
+    error: str | None = None
 
     @property
     def success(self) -> bool | None:
+        if not self.steps or self.stop == "error":
+            return None
         return self.steps[-1].success
 
     @property
@@ -60,6 +65,8 @@ class Episode:
             "task": self.task,
             "seed": self.seed,
             "max_steps": self.max_steps,
+            "max_calls": self.max_calls,
+            "error": self.error,
             "model": self.model,
             "harness": self.harness,
             "environment": self.environment,
@@ -88,6 +95,13 @@ class Episode:
                 {**asdict(step), "observation": encode(step.observation)} for step in self.steps
             ],
         }
+
+    @classmethod
+    def load(cls, path: str | Path) -> Episode:
+        """Read and validate a version 1 recording without loading a model or simulator."""
+        from .recording import read_episode
+
+        return read_episode(Path(path))
 
     def save(self, path: str | Path, *, images: bool = False) -> None:
         out = Path(path)

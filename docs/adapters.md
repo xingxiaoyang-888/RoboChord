@@ -40,6 +40,42 @@ with Agent(LastColor(), ColorHarness(), Tabletop()) as agent:
 
 When a model can supply short plans, check `request.max_actions` before returning. When the controller needs feedback, returning a single action is valid even if more were requested. The runtime enforces `turn.remaining` on the final sequence. It counts calls made through the passed model, including repeated queries, and cannot see operations inside a custom client.
 
+## Give a planner skills
+
+With `SkillHarness(Stepwise(), skills)` the model proposes one named skill at a time. Each `Skill(tool, expand)` declares the arguments in a `Tool` schema and supplies a function `expand(turn, selection) -> Sequence[Action]`. The inner planner sees only skill tools and previous selections. The expander receives the original turn, including the environment tools and executed action history.
+
+For a small example, add this to the script above. The planner chooses a block. The expander issues two native actions.
+
+```python
+from robochord import Skill, SkillHarness, Stepwise, Tool
+
+
+class Choose:
+    def propose(self, request: Request) -> list[Action]:
+        name = request.turn.observation.state["blocks"][-1]
+        return [Action("sort", {"color": name})]
+
+
+def sort(turn: Turn, selection: Action) -> list[Action]:
+    color = selection.arguments["color"]
+    return [Action("pick", {"block": color}), Action("place", {"bin": color})]
+
+
+tool = Tool("sort", "Sort one block by color", {
+    "type": "object",
+    "properties": {"color": {"type": "string"}},
+    "required": ["color"],
+    "additionalProperties": False,
+})
+harness = SkillHarness(Stepwise(), [Skill(tool, sort)])
+with Agent(Choose(), harness, Tabletop()) as agent:
+    ep = agent.run(Tabletop.task, seed=7, max_steps=6)
+    assert ep.success and len(ep.decisions) == 3
+    assert ep.decisions[0].skill.name == "sort"
+```
+
+The selected skill must pass validation before expansion. The whole native sequence must then fit `turn.remaining` and the environment's schemas. This example uses an even step budget. See [the Fetch skills](../examples/pick_skills.py) for variable-length plans and [the experiment guide](experiments.md#budgets-errors-and-replay) for call limits and failure handling.
+
 ## Control the information available to a model
 
 A `Turn` includes the task, current observation, tool definitions, executed actions and remaining step budget. A `Request` adds instructions and a proposal horizon. Adapters own provider-specific preprocessing. Treat turn data as read-only. Build a new observation if your harness restricts the input. For example, this helper sends the image and omits the numerical state.
@@ -101,7 +137,7 @@ with Agent(Add(), Stepwise(), Counter()) as agent:
     assert agent.run("Reach two").success
 ```
 
-Rules for an environment adapter:
+### Environment adapter checklist
 
 1. Declare a stable tool set for the episode. Use JSON Schema draft 2020-12 with required names, dimensions and bounds. Examples include [Tabletop](../src/robochord/envs/tabletop.py) and [GymRobot](../src/robochord/envs/robotics.py).
 2. Reset with a seed and return a fresh JSON-serializable dictionary, plus optional JPEG bytes. Copy simulator buffers. Reused mutable state can otherwise change previous steps.
@@ -115,4 +151,4 @@ Rules for an environment adapter:
 
 `episode.summary()` returns aggregate counts. `episode.steps[i].decision` indexes `episode.decisions` from zero. A decision's `proposed` count can exceed the number of executed actions when the environment stops during a chunk. Decision time includes the harness and model. Environment time includes stepping and optional capture. Neither number alone is end-to-end wall time.
 
-`episode.save(path)` writes versioned JSON. Use `images=True` to embed JPEG frames as Base64. `episode.report(path)` embeds frames if they exist. Both write the task, model label, executed actions and public states. Do not put secrets in these fields. Keep untrusted plug-in code outside your process.
+`episode.save(path)` writes versioned JSON. Read it with `Episode.load(path)` to recover the recorded trajectory without the simulator. If the harness or simulator raises during the loop, the original exception propagates and `agent.last_episode` retains completed steps. Use `images=True` to embed JPEG frames as Base64. `episode.report(path)` embeds frames if they exist. Both write the task, model label, executed actions and public states. Do not put secrets in these fields. Keep untrusted plug-in code outside your process.
