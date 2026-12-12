@@ -15,6 +15,7 @@
   <a href="#build-your-agent"><strong>Build Your Agent</strong></a> ·
   <a href="#model-zoo">Model Zoo</a> ·
   <a href="#simulators">Simulators</a> ·
+  <a href="assets/README.md">Assets</a> ·
   <a href="#examples">Examples</a> ·
   <a href="docs/validation.md">Validation</a>
 </p>
@@ -201,9 +202,26 @@ robochord workflow configs/system210-reach.yaml --out runs/reach
 
 In `runs/reach/seed-2.html`, watch the gripper move while its target stays fixed. Planning runs at 2 Hz, the policy updates targets at 5 Hz, and the controller reads feedback at 25 Hz in simulation time.
 
+### Build a scene and compare two harnesses
+
+| Workbench · Panda | Kitchen · two-finger gantry |
+| :---: | :---: |
+| ![Panda over a table with groceries](assets/workbench.png) | ![A gantry transporting a can](assets/kitchen.png) |
+
+The [scene library](assets/README.md) includes **16 movable objects, four rooms, four articulated fixtures and six contact presets**. Choose from [six robot interfaces](assets/robots.md) with different local dependencies. Nine editable templates cover pushing, pick-and-place, stacking, insertion, sorting and joint control.
+
+```bash
+robochord assets --library --export runs/library
+robochord workflow configs/scene.yaml --out runs/stepwise
+robochord workflow configs/scene-chunked.yaml --out runs/chunked
+python examples/panda_push.py --rgb --out runs/panda
+```
+
+The two workflows stack the same cube. Compare the decision boundaries in each `seed-7.html`. Then edit the object, surface or target in an exported `workflows/*.yaml`. The [Panda example](examples/panda_push.py) uses separate joint waypoints and records fingertip contact.
+
 ### Change the object, keep the policy
 
-Try the same push on a pear and a carton. The [tabletop collection](assets/README.md) includes **12 CC0 objects** with separate visual and collision geometry. Place them in your own MuJoCo scene with `get_object("pear").add_to(...)` or export the whole pack as MJCF and URDF.
+Try the same push on a pear and a carton. The [groceries subset](assets/README.md#tabletop-objects) includes **12 CC0 objects** with separate visual and collision geometry. Place them in your own MuJoCo scene with `get_object("pear").add_to(...)` or export the subset as MJCF and URDF.
 
 ```bash
 robochord assets --export runs/groceries

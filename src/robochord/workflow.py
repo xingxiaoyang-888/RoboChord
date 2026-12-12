@@ -42,7 +42,7 @@ from .skills import SkillHarness
 from .system210 import GoalPlanner, Schedule, System210, SystemModels
 from .validation import finite_json, positive
 
-BACKENDS = ("tabletop", "mujoco", "pybullet", "maniskill", "isaaclab", "local")
+BACKENDS = ("tabletop", "mujoco", "scene", "pybullet", "maniskill", "isaaclab", "local")
 Factories = Mapping[str, Callable[[], Any]]
 
 
@@ -129,6 +129,12 @@ def _validate_model(spec: Any, role: str, env: State, kind: str) -> None:
             env["backend"] in ("maniskill", "isaaclab") or env.get("task") == "humanoid"
         ):
             raise ValueError("Choose zero or provide a suitable controller for this task")
+        if provider == "demo" and env["backend"] == "scene":
+            from .assets.scenes import scene_spec
+
+            scene = scene_spec(env["scene"], require_task=True)
+            if scene["task"]["type"] != "actuate" and scene.get("robot") != "gantry":
+                raise ValueError("The scene demo requires the gantry for manipulation")
     else:
         raise ValueError(f"Unknown provider for {role}")
 
@@ -180,6 +186,11 @@ def _validate_system(h: State, env: State, policy: State) -> None:
         raise ValueError(f"mujoco/{task} requires system0.frequency of 25 Hz")
     if backend == "pybullet" and schedule.control_hz != 10:
         raise ValueError("PandaReach-v0 requires system0.frequency of 10 Hz")
+    if backend == "scene":
+        from .envs.scene import CONTROL_HZ
+
+        if schedule.control_hz != CONTROL_HZ:
+            raise ValueError(f"Scene workflows require system0.frequency of {CONTROL_HZ} Hz")
     if s0["controller"] == "native":
         _section(s0, "harness.system0", "controller frequency")
         if schedule.policy_hz != schedule.control_hz:
@@ -255,6 +266,11 @@ def _validated(config: State) -> State:
     if isinstance(env, dict) and env.get("backend") == "local":
         _section(env, "environment", "backend name", "rgb embodiment")
         _string(env["name"], "environment.name")
+    elif isinstance(env, dict) and env.get("backend") == "scene":
+        from .assets.scenes import scene_spec
+
+        _section(env, "environment", "backend scene", "rgb embodiment")
+        scene_spec(env["scene"], require_task=True)
     else:
         _section(env, "environment", "backend", "task rgb device embodiment")
     backend, task = env["backend"], env.get("task")
@@ -346,6 +362,10 @@ def _environment(env: State) -> Environment:
     backend, rgb = env["backend"], env.get("rgb", False)
     if backend == "tabletop":
         return Tabletop()
+    if backend == "scene":
+        from .envs.scene import SceneEnv
+
+        return SceneEnv(env["scene"], rgb=rgb)
     if backend == "mujoco":
         return GymRobot(env["task"], rgb=rgb)
     if backend == "pybullet":
@@ -403,6 +423,10 @@ def _components(
         if provider == "zero":
             return ZeroPolicy()
         if provider == "demo":
+            if env["backend"] == "scene":
+                from .models.scene import ScenePolicy
+
+                return ScenePolicy()
             if h["type"] == "skills":
                 return PickPlanner()
             if env.get("embodiment", {}).get("type") == "reach" or (

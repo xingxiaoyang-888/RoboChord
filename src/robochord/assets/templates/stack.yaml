@@ -1,0 +1,6 @@
+stage: warehouse
+robot: gantry
+objects:
+  - {name: base, asset: brick, xy: [0.13, 0.02], material: rubber}
+  - {name: parcel, asset: cube, xy: [-0.15, -0.05]}
+task: {type: stack, item: parcel, support: base}

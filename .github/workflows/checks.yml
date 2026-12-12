@@ -37,6 +37,8 @@ jobs:
         run: |
           robochord --version
           robochord assets --export runs/groceries
+          robochord assets --library --export runs/library
+          robochord workflow runs/library/workflows/stack.yaml --check
           robochord init runs/starter
           python runs/starter/agent.py --out runs/first
           robochord workflow configs/graph.yaml --out runs/graph
@@ -72,6 +74,8 @@ jobs:
       - run: robochord workflow configs/system210-reach.yaml --out runs/reach
       - run: robochord workflow configs/embodiment.yaml --out runs/body
       - run: python examples/validate_sim.py --seeds 2
+      - run: robochord workflow configs/scene-chunked.yaml --out runs/stack
+      - run: xvfb-run -a python examples/panda_push.py --rgb --out runs/panda-push
       - run: xvfb-run -a python examples/push_object.py --object apple --rgb --out runs/push
       - name: Exercise a planner and real MuJoCo rendering on a virtual display
         run: xvfb-run -a robochord workflow configs/pick.yaml --out runs/pick

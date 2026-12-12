@@ -2,6 +2,7 @@
 
 ## Research interfaces · 0.5.0
 
+- The [scene suite](../tests/test_scene_workflow.py) runs nine MuJoCo tasks. Grasp trials check both pads in contact, lift height and support after release. Fixture tasks command the joint directly. The [Panda example](../tests/test_panda_scene.py) checks actual finger contact against a moving brick. [Robot tests](../tests/test_asset_robots.py) use locally installed files. UR5e is run separately with the documented Menagerie revision and skips on hosts without it.
 - [Tabletop objects](../assets/README.md) have [drop tests](../tests/test_asset_physics.py) in MuJoCo and PyBullet. The [push example tests](../tests/test_asset_push.py) check that a velocity-controlled paddle makes contact before the object reaches a target disk. These tests cover simulator behavior with assumed physics parameters. No hardware or grasp calibration is implied.
 - [Two-policy selection](../examples/compose.py) uses deterministic policies in the symbolic tabletop. [Both test cases](../tests/test_research.py) start with the same observation. Changing the requested order makes the first decision visit the planner twice or once. The robot renders and foundation models in the overview illustration are examples of possible integrations.
 - [Editable project](../tests/test_research.py) creates an independent folder, runs its agent, edits one policy and checks that the new replay starts with a different pick. The original files survive a second init attempt.

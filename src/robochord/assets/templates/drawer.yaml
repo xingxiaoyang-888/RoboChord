@@ -1,0 +1,7 @@
+stage: office
+fixtures:
+  - {name: desk, asset: drawer, xy: [0.0, 0.08]}
+objects:
+  - {name: snack, asset: chocolate-wrapper, xy: [-0.25, -0.12], yaw: 0.25}
+  - {name: drink, asset: soda-can, xy: [0.24, 0.09]}
+task: {type: actuate, fixture: desk, fraction: 0.9}

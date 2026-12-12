@@ -1,0 +1,16 @@
+# Edit the layout, contact parameters or target, then run this workflow again.
+model: {provider: demo}
+harness: {type: stepwise}
+environment:
+  backend: scene
+  rgb: false
+  scene:
+    stage: warehouse
+    robot: gantry
+    surface: wood
+    camera: detail
+    objects:
+      - {name: base, asset: brick, xy: [0.13, 0.02], material: rubber}
+      - {name: parcel, asset: cube, xy: [-0.15, -0.05], mass: 0.085}
+    task: {type: stack, item: parcel, support: base}
+evaluation: {seed: 7, max_steps: 40}

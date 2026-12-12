@@ -41,7 +41,7 @@ robochord = "robochord.cli:main"
 [tool.setuptools.package-data]
 robochord = ["*.html", "py.typed"]
 "robochord.starter" = ["*.md", "*.yaml"]
-"robochord.assets" = ["*.json", "*.md", "*.txt", "meshes/*.obj", "meshes/*.mtl", "meshes/*.png"]
+"robochord.assets" = ["*.json", "*.md", "*.txt", "meshes/*.obj", "meshes/*.mtl", "meshes/*.png", "templates/*.yaml"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

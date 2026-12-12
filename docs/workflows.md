@@ -94,6 +94,8 @@ Each seed can produce a JSON recording and an offline HTML report. With `rgb: tr
 
 ## Replace the simulator, robot interface or evaluation
 
+To compose an environment from the [asset library](../assets/README.md), set `environment: {backend: scene, scene: stack}` or inline the scene as in [scene.yaml](../configs/scene.yaml). The task belongs to the scene. The top-level task only changes the instruction. Scene control runs at 4 Hz.
+
 Set `environment: {backend: local, name: my_sim}` and pass `factories={"my_sim": MyEnvironment}` in Python. The factory constructs a simulator with the [environment contract](adapters.md). A top-level `task` changes the instruction passed to the model. Define the simulator goal, rewards and termination inside your backend.
 
 Add an [embodiment](embodiment.md) to translate sensor readings and actions without changing the policy. The native simulator still validates its commands. For video from a local backend, provide JPEGs and declare `rgb: true`.

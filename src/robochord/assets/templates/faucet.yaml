@@ -1,0 +1,6 @@
+stage: kitchen
+fixtures:
+  - {name: tap, asset: faucet, xy: [0, 0.0]}
+objects:
+  - {name: food, asset: tomato, xy: [-0.17, 0.01]}
+task: {type: actuate, fixture: tap, fraction: 0.75}

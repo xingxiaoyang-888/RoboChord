@@ -76,7 +76,12 @@ def _parser() -> argparse.ArgumentParser:
     init.add_argument("directory", type=Path, help="New directory to create")
     assets = commands.add_parser("assets", help="List or export the bundled simulation objects")
     assets.add_argument(
-        "--json", action="store_true", help="Print object metadata as JSON (size in m, mass in kg)"
+        "--library",
+        action="store_true",
+        help="Include robots, rooms, fixtures, materials and tasks",
+    )
+    assets.add_argument(
+        "--json", action="store_true", help="Print metadata as JSON (size in m, mass in kg)"
     )
     assets.add_argument(
         "--export", type=Path, metavar="DIRECTORY", help="Copy all assets to a new or empty folder"
@@ -193,12 +198,21 @@ def _print_json(data: object) -> None:
 
 def _assets(args: argparse.Namespace) -> None:
     from .assets import export_assets, list_objects
+    from .assets.library import export_library, library
 
     if args.export is not None:
-        path = export_assets(args.export)
+        path = export_library(args.export) if args.library else export_assets(args.export)
         print(f"Exported assets to {path}", file=sys.stderr if args.json else sys.stdout)
         if not args.json:
             return
+    if args.library:
+        index = library()
+        if args.json:
+            _print_json(index)
+        else:
+            for group, entries in index.items():
+                print(f"{group.title():<10} {len(entries):>2}  {', '.join(entries)}")
+        return
     objects = list_objects()
     if args.json:
         _print_json(

@@ -15,6 +15,7 @@
   <a href="#搭建你的智能体"><strong>搭建你的智能体</strong></a> ·
   <a href="#模型库">模型库</a> ·
   <a href="#仿真环境">仿真环境</a> ·
+  <a href="assets/README.zh-CN.md">资产库</a> ·
   <a href="#实验示例">实验示例</a> ·
   <a href="docs/validation.md">验证记录</a>
 </p>
@@ -200,6 +201,23 @@ robochord workflow configs/system210-reach.yaml --out runs/reach
 ```
 
 打开 `runs/reach/seed-2.html`，观察目标位置不变时，控制量如何随着夹爪移动而改变。规划器以 2 Hz 更新子目标，策略以 5 Hz 给出目标坐标，控制器以 25 Hz 读取反馈。频率按仿真时间计算。
+
+### 搭好场景，换一套 Harness
+
+| 工作台 · Panda 机械臂 | 厨房 · 双指龙门夹爪 |
+| :---: | :---: |
+| ![工作台上的 Panda 机械臂与食品](assets/workbench.png) | ![龙门夹爪搬运罐头](assets/kitchen.png) |
+
+[仿真资产库](assets/README.zh-CN.md)提供 **16 个可移动物体、4 种布景、4 种关节组件、6 种接触材质**，并接入了依赖不同的[六种机器人](assets/robots.md)。9 份模板涵盖推移、抓放、堆叠、插销装配、分类和关节控制。
+
+```bash
+robochord assets --library --export runs/library
+robochord workflow configs/scene.yaml --out runs/stepwise
+robochord workflow configs/scene-chunked.yaml --out runs/chunked
+python examples/panda_push.py --rgb --out runs/panda
+```
+
+前两个工作流在同一张桌子上堆叠同一块积木。打开各自的 `seed-7.html`，比较模型在哪些时刻做了决策。想换桌面材质、物体或目标位置，直接编辑导出的 `workflows/*.yaml`。[Panda 推砖示例](examples/panda_push.py)单独使用关节路点，记录指尖与砖块的实际接触。
 
 ### 保持策略不变，把梨换成纸盒
 

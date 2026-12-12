@@ -1,0 +1,6 @@
+stage: workbench
+robot: gantry
+surface: felt
+objects:
+  - {name: pin, asset: peg, xy: [-0.16, -0.08], material: steel}
+task: {type: insert, targets: {pin: [0.16, -0.06]}}

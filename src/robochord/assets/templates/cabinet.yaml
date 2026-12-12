@@ -1,0 +1,7 @@
+stage: kitchen
+fixtures:
+  - {name: cupboard, asset: cabinet, xy: [0, 0.11]}
+objects:
+  - {name: jar, asset: peanut-butter, xy: [0.2, 0.02]}
+  - {name: bottle, asset: bottle-ketchup, xy: [0.29, 0.04]}
+task: {type: actuate, fixture: cupboard, fraction: 0.85}

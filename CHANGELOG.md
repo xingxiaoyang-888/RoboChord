@@ -2,6 +2,7 @@
 
 ## 0.5.0 · Unreleased
 
+- Build MuJoCo scenes with four stages, articulated fixtures, contact materials, a gantry and [local robot models](assets/robots.md). Run [nine workflows](assets/README.md) with interchangeable harnesses. Export the collection with `robochord assets --library --export lab`. Existing groceries commands are unchanged.
 - Place [12 CC0 objects](assets/README.md) in MuJoCo, export a portable MJCF and URDF collection with `robochord assets --export`, and compare contact trajectories in the [pushing example](examples/push_object.py).
 - Start an editable offline project with `robochord init my-agent`. The wheel includes a Python entry point, a workflow and a short guide.
 - Compose a [decision graph](docs/graphs.md) with branches, bounded retries, per-episode memory and named models. Bring a custom harness or a local simulator through Python factories.

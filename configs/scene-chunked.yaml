@@ -1,0 +1,5 @@
+# Use a built-in template and change how many waypoints are committed per model call.
+model: {provider: demo}
+harness: {type: chunked, chunk: 3}
+environment: {backend: scene, scene: stack, rgb: false}
+evaluation: {seed: 7, max_steps: 40}

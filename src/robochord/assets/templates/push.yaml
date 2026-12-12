@@ -1,0 +1,7 @@
+stage: workbench
+robot: gantry
+surface: steel
+objects:
+  - {name: disk, asset: puck, xy: [-0.17, -0.08]}
+  - {name: sample, asset: soda-can, xy: [0.26, 0.16]}
+task: {type: push, targets: {disk: [0.15, -0.08]}}

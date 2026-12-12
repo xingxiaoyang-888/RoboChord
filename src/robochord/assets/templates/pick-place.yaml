@@ -1,0 +1,7 @@
+stage: kitchen
+robot: gantry
+objects:
+  - {name: tin, asset: can, xy: [-0.16, -0.10]}
+  - {name: juice, asset: carton, xy: [0.28, 0.18]}
+  - {name: fruit, asset: apple, xy: [0.15, 0.18]}
+task: {type: pick-place, targets: {tin: [0.16, -0.07]}}

@@ -1,0 +1,4 @@
+stage: workbench
+fixtures:
+  - {name: power, asset: switch, xy: [0, 0]}
+task: {type: actuate, fixture: power, fraction: 1}

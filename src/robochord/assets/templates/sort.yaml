@@ -1,0 +1,10 @@
+stage: warehouse
+robot: gantry
+objects:
+  - {name: cube, asset: cube, xy: [-0.16, 0.12]}
+  - {name: disk, asset: puck, xy: [0.14, 0.12]}
+task:
+  type: sort
+  targets:
+    disk: [0.22, -0.13]
+    cube: [-0.20, -0.13]
