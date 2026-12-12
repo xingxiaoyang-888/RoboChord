@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline';">
+<title>RoboChord · Episode replay</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#14272a;--muted:#536969;--line:#d6e2df;--teal:#006858}
+body{margin:0;background:#f2f6f4;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+header{background:#112e30;color:#fff}
+nav,main{width:min(1140px,94%);margin:auto}
+nav,.row,.controls,.statrow,.eyebrow{display:flex;align-items:center;gap:12px}
+nav{padding:18px 0}nav span{margin-left:auto;color:#b8d8d0}
+strong{font-size:19px;letter-spacing:-.4px}
+main{padding:30px 0 38px}h1{font-size:clamp(22px,3vw,32px);line-height:1.2;letter-spacing:-.8px;margin:8px 0;overflow-wrap:anywhere}
+.eyebrow,.label,nav span,small{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.06em;color:var(--muted)}
+nav span{color:#bbe1da}.eyebrow,.label{text-transform:uppercase}
+#identity{color:var(--muted);overflow-wrap:anywhere}
+.statrow{display:grid;grid-template-columns:repeat(4,1fr);margin:22px 0;gap:12px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:14px;min-width:0;overflow:hidden}
+.stat{padding:14px 18px}.stat b{display:block;font-size:23px;letter-spacing:-.4px;overflow-wrap:anywhere;margin-top:2px}
+#outcome{color:var(--teal)}
+.layout{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:20px}
+.row{justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#stage{background:#102629;min-height:330px;display:grid;align-items:center;justify-items:center;color:#fff;padding:0}
+#camera{display:block;width:100%;object-fit:contain;max-height:480px}
+#stage [hidden]{display:none}
+#scene{display:grid;gap:25px;width:88%;padding:30px 0}
+.lane{display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid #44605e;padding-bottom:18px}
+.lane span{color:#b0c8c7;flex:1}.block{display:inline-block;width:44px;height:44px;border-radius:9px;box-shadow:inset 0 -5px #0002}
+.coral{background:#f68b70}.mint{background:#67dab2}.indigo{background:#899deb}
+.controls{padding:14px 16px;flex-wrap:wrap}
+input{min-width:80px;flex:1;accent-color:var(--teal);cursor:pointer}
+button{padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:white;color:var(--ink);font:600 14px system-ui;cursor:pointer}
+button:hover{background:#e9f4f0}button:disabled{opacity:.48;cursor:default}
+#play{background:var(--teal);color:white;min-width:70px;border-color:var(--teal)}
+.content{padding:16px 20px}
+#action{font-size:23px;font-weight:650;letter-spacing:-.4px;overflow-wrap:anywhere}
+pre{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 15px;padding:12px;background:#f3f7f6;border-radius:9px;max-height:225px;overflow:auto}
+#metrics{font:13px/1.6 ui-monospace,monospace;color:var(--teal);margin:12px 0 20px}
+#values{width:85%;padding:25px 0}#values pre{background:transparent;color:#c0f2e0;max-height:290px}
+#note{color:var(--muted);margin-top:14px;font-size:13px}
+@media(max-width:760px){.layout,.statrow{grid-template-columns:1fr 1fr;gap:9px}.panel{grid-column:1/-1}.stat{padding:10px}.stat b{font-size:19px}main{padding-top:18px}#stage{min-height:245px}.block{width:32px;height:32px}.controls{gap:7px}nav span{font-size:10px}}
+</style>
+</head>
+<body>
+<header><nav>
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22L15 6L26 23L5 22" fill="none" stroke="#6fdfb6" stroke-width="2.5"/><g fill="#93efc8"><circle cx="5" cy="22" r="4"/><circle cx="15" cy="6" r="4"/><circle cx="26" cy="23" r="4"/></g></svg>
+<strong>RoboChord</strong><span>EPISODE REPLAY</span>
+</nav></header>
+<main>
+<div class="eyebrow" id="env"></div>
+<h1 id="title"></h1><div id="identity"></div>
+<div class="statrow">
+ <div class="stat"><div class="label">Stop reason</div><b id="outcome"></b></div>
+ <div class="stat"><div class="label">Env steps</div><b id="count"></b></div>
+ <div class="stat"><div class="label">Model calls</div><b id="calls"></b></div>
+ <div class="stat"><div class="label">Total reward</div><b id="reward"></b></div>
+</div>
+<div class="layout">
+ <section class="panel">
+  <div class="row"><b id="display"></b><small id="frame"></small></div>
+  <div id="stage">
+   <img id="camera" alt="Simulation camera at selected step" hidden>
+   <div id="scene" hidden></div>
+   <div id="values" hidden><small>STATE ONLY</small><pre id="raw"></pre></div>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button><button id="prev" aria-label="Previous frame">‹</button>
+    <input type="range" id="scrub" min="0" value="0" aria-label="Episode step">
+    <button id="next" aria-label="Next frame">›</button>
+  </div>
+ </section>
+ <section class="panel">
+  <div class="row"><b>Decision inspector</b><small id="decision"></small></div>
+  <div class="content">
+   <div class="label">Action</div><div id="action"></div><pre id="arguments"></pre>
+   <div id="metrics"></div>
+   <div class="label">Observation</div>
+   <pre id="state" tabindex="0"></pre>
+  </div>
+ </section>
+</div>
+<div id="note">Playback steps through recorded observations. Timing is illustrative. Use ← and → to inspect individual actions.</div>
+</main>
+<script id="trace" type="application/json">__EPISODE__</script>
+<script>
+const by = id => document.getElementById(id);
+const text = (id, value) => {by(id).textContent=value};
+const run=JSON.parse(by("trace").textContent), summary=run.summary, end=run.steps.length;
+const format = data => JSON.stringify(data, (k,v) =>
+  typeof v === "number" ? Number(v.toFixed(5)) : v, 2);
+text("title",summary.task);
+text("env",summary.environment+"   /   Seed "+summary.seed);
+text("identity",summary.model+"  ·  "+summary.harness+"  ·  "+summary.max_steps+" step budget");
+text("outcome",summary.stop);
+text("count",end);text("calls",summary.model_calls);text("reward",+summary.total_reward.toFixed(4));
+by("scrub").max=end;
+let i=0,timer=null;
+function show(n){
+ i=Math.max(0,Math.min(end,n));
+ by("scrub").value=i;
+ const step=run.steps[i-1], obs=step?step.observation:run.initial;
+ const d=step?run.decisions[step.decision]:null;
+ text("frame","STEP "+i+" / "+end);
+ text("decision",step?"DECISION "+(step.decision+1):"RESET");
+ text("action",step?step.action.name:"Initial state");
+ text("arguments",step?format(step.action.arguments):"No action yet");
+ text("metrics",step?("Reward "+(+step.reward.toFixed(4))+" · "+d.model_calls+" model call(s) in this decision"):"Ready for first decision");
+ text("state",format(obs.state));
+ const symbolic = summary.environment==="tabletop";
+ by("camera").hidden=!obs.jpeg;by("scene").hidden=!!obs.jpeg||!symbolic;by("values").hidden=!!obs.jpeg||symbolic;
+ if(obs.jpeg){
+   text("display","Simulation camera");
+   by("camera").src="data:image/jpeg;base64,"+obs.jpeg;
+ }else if(symbolic){
+   text("display","Symbolic tabletop");
+   const scene=by("scene");scene.replaceChildren();
+   for(const [label,colors] of [["Table",obs.state.blocks],["Gripper",[obs.state.held]],["Sorted",obs.state.sorted]]){
+     const row=document.createElement("div");row.className="lane";
+     const name=document.createElement("span");name.textContent=label;row.append(name);
+     for(const color of colors.filter(Boolean)){
+       const tile=document.createElement("div");tile.className="block "+color;
+       tile.title=color;tile.setAttribute("aria-label",color);row.append(tile);
+     }
+     scene.append(row);
+   }
+ }else{text("display","State vector");text("raw",format(obs.state.observation||obs.state))}
+ by("prev").disabled=i===0;by("next").disabled=i===end;
+ if(i===end)pause();
+}
+function pause(){clearInterval(timer);timer=null;text("play",i===end?"Replay":"Play")}
+function seek(n){show(n);pause()}
+by("scrub").oninput=e=>seek(Number(e.target.value));
+by("prev").onclick=()=>seek(i-1);by("next").onclick=()=>seek(i+1);
+by("play").onclick=()=>{
+ if(timer!==null){pause();return}
+ if(i===end)show(0);
+ text("play","Pause");timer=setInterval(()=>show(i+1),end>10?225:650);
+};
+document.addEventListener("keydown",e=>{
+ if(e.target===by("scrub"))return;
+ if(e.key==="ArrowRight")seek(i+1);
+ if(e.key==="ArrowLeft")seek(i-1);
+});
+show(0);
+</script>
+</body></html>

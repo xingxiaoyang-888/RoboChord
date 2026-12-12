@@ -1,0 +1,66 @@
+# 从第一条动作开始
+
+[English](../README.md) · [项目设计与路线图](design.zh-CN.md) · [接口参考](adapters.md) · [验证记录](validation.md)
+
+RoboChord 让你在同一仿真任务里替换模型和 Harness。Harness 是你写的决策程序。它决定模型能看到什么、什么时候被调用、如何解读返回值、执行几步再看环境。
+
+## 1. 无需模型和显卡，先看两种决策方式
+
+进入仓库根目录，使用 Python 3.10 或更新版本。推荐在独立虚拟环境中运行。
+
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell 下运行 `.\.venv\Scripts\Activate.ps1`，Linux 或 macOS 下运行 `source .venv/bin/activate`。如果 PowerShell 无法激活环境，可以用 `.\.venv\Scripts\python.exe` 替代下文中的 `python`。
+
+```bash
+python -m pip install -e .
+python -m robochord run tabletop --seed 7 --report runs/step.html
+python -m robochord run tabletop --seed 7 --chunk 3 --report runs/chunk.html
+python examples/compare.py
+```
+
+打开两份 HTML。任务都是把三个积木分拣到同色格子里。逐步模式每执行一步就重新调用策略，一共调用 6 次。分段模式每次最多规划 3 步，一共调用 2 次。两组实际都执行 6 步，区别在于获取新观测后何时重新决策。
+
+`examples/compare.py` 还会反转选取顺序。你可以把里面的 `ReverseOrder` 换成自己的模型适配器。
+
+## 2. 把决定权留在 Harness 里
+
+打开 [custom_harness.py](../examples/custom_harness.py)。当夹爪为空时，Harness 请模型选积木。当夹爪已有积木时，它根据颜色直接执行放置。这样能在同一个工作流里组合推理和确定性规则。
+
+```bash
+python examples/custom_harness.py
+```
+
+程序将生成 `runs/place-by-color.html`。放置动作对应的决策应该显示模型调用数为 0。
+
+## 3. 切换到 MuJoCo
+
+```bash
+python -m pip install -e ".[sim]"
+python -m robochord run reach
+python -m robochord run pick --seed 2 --chunk 4 --rgb --report runs/pick.html
+python -m robochord run hand --seed 7 --rgb --report runs/hand.html
+python -m robochord run humanoid --steps 10 --trace runs/humanoid.json
+```
+
+- `pick` 用机械臂和平行夹爪将方块移动到目标附近。第一次达到环境阈值就停止，未额外检查松手后是否稳定。
+- `hand` 使用指尖目标与手部运动学，示范 20 维动作。这个简单策略会在部分初始条件下失败。
+- `humanoid` 运行 17 维零控制，验证接口、奖励与终止逻辑。行走策略由使用者提供。
+- 无图形环境时去掉 `--rgb`。状态模式不需要图形上下文。选择 `--rgb` 会在结构化状态之外再提供相机图像。
+
+## 4. 接入真正的模型
+
+```bash
+python -m pip install -e ".[chat]"
+python -m robochord run tabletop --model text --base-url http://localhost:8000/v1 --chat-model my-model --steps 8
+```
+
+将地址和模型名称换成你已经部署的服务。需要密钥时通过环境变量 `ROBOCHORD_API_KEY` 提供。支持原生函数调用的模型可以把 `text` 换成 `chat`。给兼容多模态的服务传图，需额外安装仿真依赖并选择物理环境，加上 `--rgb`。调用会把任务、状态、近期动作及启用的相机图像发往该地址。
+
+如果已有本地 VLA，参考 [policy_adapter.py](../examples/policy_adapter.py)。替换 `reach` 函数，做好观测预处理、动作反归一化和维度映射，返回环境使用的原生动作。示例中的函数只演示接口，没有加载训练权重。
+
+## 5. 怎么读结果
+
+`model_calls` 统计通过本轮模型接口发出的调用，包含本地规则策略。`steps` 是真正调用环境的次数。`stop` 标明为什么停止，`success` 是环境提供的判定。值为 `null` 代表没有成功标记，汇总成功率时应单列。`--trace` 输出不含图像的 JSON，`--report` 输出可离线打开的 HTML。分享日志前请检查任务文本、状态和相机内容。
