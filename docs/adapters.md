@@ -61,12 +61,16 @@ def sort(turn: Turn, selection: Action) -> list[Action]:
     return [Action("pick", {"block": color}), Action("place", {"bin": color})]
 
 
-tool = Tool("sort", "Sort one block by color", {
-    "type": "object",
-    "properties": {"color": {"type": "string"}},
-    "required": ["color"],
-    "additionalProperties": False,
-})
+tool = Tool(
+    "sort",
+    "Sort one block by color",
+    {
+        "type": "object",
+        "properties": {"color": {"type": "string"}},
+        "required": ["color"],
+        "additionalProperties": False,
+    },
+)
 harness = SkillHarness(Stepwise(), [Skill(tool, sort)])
 with Agent(Choose(), harness, Tabletop()) as agent:
     ep = agent.run(Tabletop.task, seed=7, max_steps=6)
