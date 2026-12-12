@@ -94,7 +94,7 @@ jobs:
         run: |
           python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install "numpy<2" ".[maniskill]"
-      - name: Step a real single-environment PickCube task
+      - name: Step a real ManiSkill Panda without a GPU renderer
         run: |
-          robochord workflow configs/maniskill.yaml --out runs/cube
-          python -c "from robochord import Episode; e = Episode.load('runs/cube/seed-7.json'); assert len(e.steps) == 3 and e.stop == 'budget'"
+          robochord workflow configs/maniskill.yaml --out runs/mani-panda
+          python -c "from robochord import Episode; e = Episode.load('runs/mani-panda/seed-7.json'); assert len(e.steps) == 3 and e.stop == 'budget' and len(e.steps[0].action.arguments['values']) > 1 and e.success is None"

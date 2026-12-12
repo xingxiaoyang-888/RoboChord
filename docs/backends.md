@@ -22,17 +22,17 @@ python -m pip install -e .
 python -m pip install "mani-skill==3.0.1" pillow
 ```
 
-This example uses the default robot and controller for `PickCube-v1`. CPU state mode disables the renderer. For RGB, enable `rgb=True` on a machine with a configured Vulkan renderer. The JPEG comes from the task's render camera. The policy still receives the state vector.
+This example uses the default Panda and its controller in `Empty-v1`. The scene has a ground plane and an articulated robot. The task exposes no success flag. CPU state mode disables the renderer. Some tasks create render materials during scene construction regardless of the camera setting. In particular, `PickCube-v1` with ManiSkill 3.0.1 failed during cube creation on a Linux host without a compatible rendering device. Use a configured rendering machine for that task. For RGB, enable `rgb=True` on a machine with a configured Vulkan renderer. The JPEG comes from the task's render camera. The policy still receives the state vector.
 
 ```python
 from robochord import Agent, Stepwise
 from robochord.envs.bridge import make_bridge
 from robochord.models import ZeroPolicy
 
-env = make_bridge("maniskill", "PickCube-v1", device="cpu")
+env = make_bridge("maniskill", "Empty-v1", device="cpu")
 with Agent(ZeroPolicy(), Stepwise(), env) as agent:
-    run = agent.run("Lift the cube.", max_steps=5, seed=7)
-    run.save("runs/cube.json", images=True)
+    run = agent.run("Exercise the Panda controls.", max_steps=5, seed=7)
+    run.save("runs/mani-panda.json", images=True)
     print(run.summary())
 ```
 

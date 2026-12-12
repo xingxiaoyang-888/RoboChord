@@ -180,3 +180,14 @@ def test_invalid_factory_inputs():
         make_bridge("isaaclab", "Isaac-Reach-Franka-v0", device="gpu0")
     with pytest.raises(ValueError, match="maniskill or isaaclab"):
         make_bridge("other", "PickCube-v1")
+
+
+def test_maniskill_scene_requires_device(monkeypatch):
+    package = SimpleNamespace(envs=SimpleNamespace())
+    monkeypatch.setitem(sys.modules, "mani_skill", package)
+    monkeypatch.setitem(sys.modules, "mani_skill.envs", package.envs)
+    monkeypatch.setattr(
+        gym, "make", Mock(side_effect=RuntimeError("failed to find a rendering device"))
+    )
+    with pytest.raises(ValueError, match="Vulkan"):
+        make_bridge("maniskill", "PickCube-v1")

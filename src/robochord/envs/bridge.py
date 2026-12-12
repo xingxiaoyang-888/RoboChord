@@ -198,14 +198,22 @@ def make_bridge(
                 "Install ManiSkill 3 and PyTorch in a dedicated environment"
             ) from exc
         renderer = device if device.startswith("cuda") else "gpu"
-        env = gym.make(
-            task,
-            num_envs=1,
-            obs_mode="state",
-            sim_backend=device,
-            render_backend=renderer if rgb else "none",
-            render_mode="rgb_array" if rgb else None,
-        )
+        try:
+            env = gym.make(
+                task,
+                num_envs=1,
+                obs_mode="state",
+                sim_backend=device,
+                render_backend=renderer if rgb else "none",
+                render_mode="rgb_array" if rgb else None,
+            )
+        except RuntimeError as exc:
+            if "failed to find a rendering device" not in str(exc).lower():
+                raise
+            raise ValueError(
+                "ManiSkill could not create the scene. Some tasks require a renderer even "
+                "for state observations. Configure Vulkan or try Empty-v1 without RGB."
+            ) from exc
         return TensorBridge(env, f"{backend}/{task}", rgb=rgb, unbounded_limit=unbounded_limit)
     if backend != "isaaclab":
         raise ValueError("Expected maniskill or isaaclab")

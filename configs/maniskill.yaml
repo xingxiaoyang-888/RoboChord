@@ -1,4 +1,4 @@
 model: {provider: zero}
 harness: {type: stepwise}
-environment: {backend: maniskill, task: PickCube-v1, device: cpu}
+environment: {backend: maniskill, task: Empty-v1, device: cpu}
 evaluation: {seed: 7, max_steps: 3}

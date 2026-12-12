@@ -19,7 +19,7 @@ robochord workflow configs/tabletop.yaml --out runs/sort
 | [Five Fetch skills](../configs/pick.yaml) | `pip install -e ".[sim,video]"` and an OpenGL context | `robochord workflow configs/pick.yaml --out runs/pick` |
 | [Local VLM](../configs/vision.yaml) | [Vision environment](vision.md), local snapshot and OpenGL | `robochord workflow configs/vision.yaml --vision-dir /path/to/snapshot --out runs/vision` |
 | [Panda reach](../configs/pybullet.yaml) | `pip install -e ".[bullet]"` on Linux | `robochord workflow configs/pybullet.yaml --out runs/panda` |
-| [ManiSkill](../configs/maniskill.yaml) | [Dedicated PyTorch environment](backends.md#maniskill-3) | `robochord workflow configs/maniskill.yaml --out runs/cube` |
+| [ManiSkill](../configs/maniskill.yaml) | [Dedicated PyTorch environment](backends.md#maniskill-3) | `robochord workflow configs/maniskill.yaml --out runs/mani-panda` |
 | [Isaac Lab](../configs/isaaclab.yaml) | [Isaac Sim with Isaac Lab](backends.md#isaac-lab-on-isaac-sim) | `python -m robochord workflow configs/isaaclab.yaml --out runs/franka` |
 | [VLM, VLA and verifier](../configs/remote-vla.yaml) | Supply service IDs, endpoints and a trained policy with transforms | Validate with `robochord workflow configs/remote-vla.yaml --check`, then bind the executor in Python |
 
