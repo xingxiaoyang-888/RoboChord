@@ -136,6 +136,8 @@ Prefer to edit connections in a file? The starter's [workflow](src/robochord/sta
 
 ## Examples
 
+Step through four recorded MuJoCo episodes in [Replay Lab](https://huggingface.co/spaces/RoboChord/RoboChord-Showcase), or compare the decisions behind eight official workflows in the [11 reference traces](https://huggingface.co/datasets/RoboChord/robochord-traces).
+
 ### Run the two-policy design
 
 The [offline example](examples/compose.py) runs the center of the figure on a symbolic tabletop. Both policies see the same list of blocks. The harness asks A for the first block, then B for the last. You can run it without any of the model services or physics simulators shown on either side.
@@ -185,6 +187,8 @@ Change the design, record the difference in the bundle README and open a pull re
 ## Model Zoo
 
 RoboChord provides adapters. You supply the model service or checkpoint, input preprocessing and robot-specific action transforms.
+
+Browse the [model and dataset collections](https://huggingface.co/RoboChord) for research ideas. The table below shows what we tested.
 
 | Interface | Options | Verification |
 | --- | --- | --- |

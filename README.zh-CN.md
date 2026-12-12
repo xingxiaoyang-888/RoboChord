@@ -136,6 +136,8 @@ for harness in (Stepwise(), Chunked(3), PlaceByColor()):
 
 ## 实验示例
 
+在 [Replay Lab](https://huggingface.co/spaces/RoboChord/RoboChord-Showcase) 里逐帧查看 4 段预先录制的 MuJoCo 实验，或用 [11 条参考轨迹](https://huggingface.co/datasets/RoboChord/robochord-traces)对比 8 个官方工作流的决策过程。
+
 ### 跑一遍图中的双策略选择
 
 [离线示例](examples/compose.py)在符号分拣环境中复现图中央的决策流程。两个本地策略看到同一份积木列表。Harness 先请策略 A 选第一块，再请策略 B 选最后一块。图两侧展示可选的模型接口和机器人形态，运行这个示例无需加载权重或安装物理引擎。
@@ -185,6 +187,8 @@ robochord share check drafts/my-graph
 ## 模型库
 
 RoboChord 提供适配器。模型服务或权重、输入预处理、针对具体机器人的动作变换由研究者提供。
+
+[模型与数据集合集](https://huggingface.co/RoboChord)供研究选型参考。各接口的实际验证范围见下表。
 
 | 接口 | 可选模型与协议 | 验证范围 |
 | --- | --- | --- |
