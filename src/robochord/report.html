@@ -3,207 +3,318 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-T1w+/x5HbkX0p6s+IH81jQqUUFEtE/0rKwPyTQcYtbU='; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-/mP39i84t4uw2wmFrRB6UQrUicbeJn3iEZd/wZlJJ/0='; style-src 'unsafe-inline'">
 <title>RoboChord · Episode replay</title>
 <style>
 :root {
   color-scheme: light;
-  --ink: #132f34;
-  --sub: #536b71;
-  --line: #d8e2e4;
-  --teal: #006b62;
-  --light: #e6f5f0;
-  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
-  --gap: 14px;
+  --ink: #20211f;
+  --sub: #646761;
+  --line: #dedfda;
+  --paper: #f6f6f3;
+  --rust: #bc401b;
+  --signal: #ed5b2c;
+  --mono: "SFMono-Regular", "Cascadia Mono", "Liberation Mono", Consolas, monospace;
 }
 * {box-sizing: border-box}
 [hidden] {display: none !important}
 body {
-  margin: 0; background: #f3f6f7; color: var(--ink);
-  font: 14px/1.45 system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 14px/1.48 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
 }
-button, select {font: inherit; font-weight: 600; color: inherit; background: none; border: 0}
+button, select {font: inherit; font-weight: 550; color: inherit; background: none; border: 0; padding: 0}
 button, select, input {cursor: pointer; touch-action: manipulation}
-button:disabled, input:disabled {cursor: default; opacity: .38}
-:focus-visible {outline: 3px solid #4289df; outline-offset: 2px}
+button:disabled, input:disabled {cursor: default; opacity: .32}
+button:hover:enabled, select:hover {background: #eeefec}
+:focus-visible {outline: 2px solid #157db9; outline-offset: 2px}
+::selection {background: #ffdccd; color: #222}
 h1, h2, p, dl, dd, pre {margin: 0}
-h1 {font-size: clamp(19px, 1.8vw, 25px); line-height: 1.23; letter-spacing: -.55px; overflow-wrap: anywhere}
-h2 {font-size: 14px; font-weight: 650}
+h1 {font-size: clamp(22px, 1.9vw, 31px); line-height: 1.18; letter-spacing: -.04em; font-weight: 630; text-wrap: balance; overflow-wrap: anywhere}
+h2 {font-size: 14px; font-weight: 620; line-height: 1.35; letter-spacing: -.015em}
 small, dt, .meta {font-size: 12px; color: var(--sub)}
-.code {font: 13px/1.4 var(--mono)}
+.code {font: 12px/1.45 var(--mono)}
 .flex {display: flex; align-items: center; gap: 10px}
 .spread {justify-content: space-between}
-.wrap {width: min(1390px, 96%); margin: auto}
-header {color: white; background: #112c32}
-header .wrap {min-height: 50px; padding-block: 8px}
-.brand {font-weight: 700; font-size: 18px; letter-spacing: -.4px; gap: 8px}
-.brand span {font-size: 13px; color: #c0d2d4; font-weight: 450; margin-left: 8px; padding-left: 16px; border-left: 1px solid #496066; letter-spacing: 0}
-#outcome {font-size: 13px; padding: 4px 11px; background: #3f555a; border-radius: 20px; font-weight: 600}
-#outcome::before {content: ""; display: inline-block; vertical-align: 1px; margin-right: 7px; border-radius: 50%; width: 7px; height: 7px; background: currentColor}
-#outcome.success {background: #16493f; color: #a0f2ce}
-#outcome.limit {background: #574426; color: #ffdf9d}
-#outcome.error {background: #642f34; color: #ffd7cf}
-.summary {display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 18px 0}
-#identity {margin-top: 6px; font-size: 13px; color: var(--sub); overflow-wrap: anywhere}
-.stats {display: grid; grid-template-columns: repeat(4, auto)}
-.stats div {padding-inline: clamp(12px,1.7vw,26px); border-left: 1px solid #ccd8da}
-.stats div:last-child {padding-right: 3px}
-.stats dd {font-size: 22px; line-height: 1.35; font-weight: 650; letter-spacing: -.5px}
-.stats dd small {font-size: 14px; font-weight: 450; letter-spacing: 0}
+.wrap {width: min(1536px,94%); margin-inline: auto}
+header {background: #fff; border-bottom: 1px solid var(--line)}
+header .wrap {min-height: 60px}
+.brand {font-weight: 720; font-size: 21px; letter-spacing: -.05em; gap: 9px}
+.brand span {font-size: 14px; color: var(--sub); font-weight: 450; margin-left: 10px; padding: 1px 0 1px 18px; border-left: 1px solid var(--line); letter-spacing: -.015em}
+.icon {width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round}
+.util, .icon-btn, .controls button {display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 5px; height: 34px}
+.util {border: 1px solid #d5d6d0; padding-inline: 12px; font-size: 13px}
+.icon-btn {width: 34px; color: var(--sub)}
+#outcome {font-size: 13px; display: inline-flex; align-items: center; gap: 8px; font-weight: 520; padding: 0 18px 0 0; margin-right: 1px; border-right: 1px solid var(--line)}
+#outcome::before {content: ""; width: 7px; height: 7px; border-radius: 50%; background: #767972}
+#outcome.success::before {background: #21885a}
+#outcome.limit::before {background: #d38a0a}
+#outcome.error::before {background: #c73315}
+.summary {display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 22px; padding: clamp(18px, 3.3svh, 38px) 0}
+.summary > div {min-width: 0}
+#identity {margin-top: 9px; color: var(--sub); font: 12px/1.35 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+.stats {display: grid; grid-template-columns: repeat(4,auto)}
+.stats div {padding-inline: clamp(12px,1.65vw,32px); border-left: 1px solid #d3d5ce}
+.stats div:last-child {padding-right: 2px}
+.stats dt {font-size: 12px; white-space: nowrap}
+.stats dd {font-size: 24px; line-height: 1.25; margin-top: 3px; font-weight: 580; letter-spacing: -.035em}
+.stats dd small {font: 13px var(--mono); letter-spacing: 0}
 #failure {margin-bottom: 12px; border-left: 3px solid #c54e37; padding: 10px 14px; background: #fff1e9; color: #803d23; overflow-wrap: anywhere}
 #inspect-stop {text-decoration: underline; flex: none; font-size: 13px}
 .layout {
-  display: grid; gap: var(--gap);
-  grid-template-columns: minmax(0, 1.46fr) minmax(345px, 1fr);
-  grid-template-rows: clamp(320px, calc(100svh - 319px), 630px) auto;
+  display: grid; grid-template-columns: minmax(0,1.92fr) minmax(366px,1fr);
+  grid-template-rows: clamp(414px, calc(100svh - 397px), 790px) auto;
   grid-template-areas: "view details" "timeline timeline";
+  background: white; border: 1px solid #d2d4cd; border-radius: 9px; overflow: hidden;
+  box-shadow: 0 2px 4px #20251805;
 }
-.panel {border: 1px solid var(--line); border-radius: 13px; background: #fff; min-width: 0; overflow: hidden; box-shadow: 0 2px 5px #122e3505}
+.panel {min-width: 0; min-height: 0; overflow: hidden}
 #stage {
   grid-area: view; position: relative; isolation: isolate; display: grid; place-items: center;
-  background-color: #102a32; color: #fff; border-color: #153940;
-  background-image: radial-gradient(#315059 0.8px, transparent 1px); background-size: 18px 18px;
+  --stage-text: #393c36; --stage-bg: #e9eae6; --plate: #f8f9f6e8;
+  background: var(--stage-bg); color: var(--stage-text);
 }
+#stage[data-view="camera"], #stage[data-view="state"] {--stage-bg: #202223; --stage-text: #f6f7f4; --plate: #252728cc}
+#stage[data-view="camera"] {background: #202223}
 #camera {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: -1}
-.stage-head {position: absolute; top: 12px; right: 12px; left: 12px; pointer-events: none}
-.stage-head span {border-radius: 6px; padding: 4px 9px; font-size: 12px; background: #10262eda; color: #e5f3f5}
-#display::before {content: ""; display: inline-block; margin-right: 7px; width: 6px; height: 6px; border: 1px solid #7ae7c4; border-radius: 50%}
-#scene {width: min(90%,580px); text-align: center; padding-top: 28px}
-#board {display: grid; grid-template-columns: auto repeat(3,minmax(0,1fr)); align-items: center; gap: 8px}
-#board span {font-size: 13px; font-weight: 550; color: #d1e1e4}
-#board .place {text-align: left; padding-right: 8px}
-.slot {display: grid; place-items: center; background: #0c2026c0; border-radius: 8px; height: clamp(44px,8svh,92px); border: 1px solid #2a4950}
-.block {height: 65%; aspect-ratio: 1; border-radius: 18%; box-shadow: inset 0 -6px 0 #05182928, inset 0 3px 0 #ffffff48, 0 4px 10px #0004}
-.block.coral {background: #ff946f}
-.block.mint {background: #70e5b4}
-.block.indigo {background: #a2a5ff}
-#feedback {color: #bfe2e2; padding-top: 14px}
-#raw {width: 93%; max-height: 100%; position: absolute; inset: 48px auto 14px; overflow: auto; color: #bde9de; font: 14px/1.65 var(--mono)}
-.inspector {grid-area: details; display: flex; flex-direction: column}
-.tabs {gap: 18px; padding: 0 16px; border-bottom: 1px solid var(--line)}
-.tabs button {padding: 12px 0 10px; font-size: 13px; border-bottom: 2px solid transparent; color: var(--sub)}
-.tabs button[aria-pressed=true], .tabs button:hover {border-color: var(--teal); color: var(--teal)}
-#where {margin-left: auto; font: 12px var(--mono); white-space: nowrap; color: var(--sub)}
-.pane {padding: 15px 17px; min-height: 0; flex: 1; overflow: auto}
+.stage-head, .stage-foot {position: absolute; right: 17px; left: 17px; pointer-events: none; z-index: 2}
+.stage-head {top: 14px}
+.stage-foot {bottom: 14px}
+#frame {margin-left: auto}
+.stage-head span, .stage-foot span, #expand {display: inline-flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; background: var(--plate); font: 12px/1.45 var(--mono)}
+#expand {pointer-events: auto; padding: 6px; color: inherit}
+#expand:hover {background: #101211; color: #fff}
+#stage[data-view="camera"] #expand:hover {background: #fff; color: var(--ink)}
+#expand .shrink, .focused #expand .grow {display: none}
+.focused #expand .shrink {display: block}
+.focused .layout {grid-template-columns: minmax(0,1fr); grid-template-areas: "view" "timeline"; grid-template-rows: max(380px, calc(100svh - 222px)) auto}
+.focused .summary, .focused header, .focused .inspector, .focused footer {display: none}
+.focused main {width: min(1680px, 98%); margin-block: 10px}
+#scene, #rail {position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden}
+#board, #carriage {width: 100%; height: 100%; position: absolute}
+#scene, #rail {background-image: linear-gradient(#77827a12 1px, transparent 1px), linear-gradient(90deg,#77827a12 1px, transparent 1px); background-size: 24px 24px; background-position: center}
+#raw {width: 88%; max-height: 100%; position: absolute; inset: 60px auto 46px; overflow: auto; color: #e2e4df; font: 14px/1.65 var(--mono)}
+#raw .key {color: #f7aa7c}
+.inspector {grid-area: details; display: flex; flex-direction: column; border-left: 1px solid var(--line)}
+.tabs {gap: clamp(12px,1.55vw,28px); padding: 0 5%; border-bottom: 1px solid var(--line)}
+.tabs button {padding: 16px 0 14px; font-size: 13px; font-weight: 530; border-bottom: 2px solid transparent; color: var(--sub)}
+.tabs button[aria-pressed=true], .tabs button:hover {border-color: var(--signal); color: var(--ink); background: transparent}
+#where {margin-left: auto; font: 11px var(--mono); white-space: nowrap; color: var(--sub)}
+.pane {padding: 18px 5%; min-height: 0; flex: 1; overflow: auto; scrollbar-width: thin}
 .pane:focus-visible, #bands:focus-visible {outline-offset: -3px}
-#overview {display: flex; flex-direction: column; gap: 12px}
-#action {font-size: 18px; font-weight: 650; letter-spacing: -.35px; overflow-wrap: anywhere}
-#arguments, #initial, #skill {background: #f2f6f7; border-radius: 8px; padding: 10px 12px}
-#skill {margin-bottom: 14px; overflow-wrap: anywhere}
-#skill pre {margin-top: 5px; max-height: 100px; overflow: auto}
-pre {white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono)}
-#arguments {max-height: 135px; overflow: auto; flex: none}
+#overview {display: flex; flex-direction: column; gap: 14px}
+#overview > * {flex-shrink: 0}
+#action {font-size: 20px; font-weight: 610; letter-spacing: -.035em; overflow-wrap: anywhere}
+#arguments, #skill, #tick-details, #native-wrap {background: #f5f5f2; border-radius: 4px; padding: 10px 12px}
+#skill, #native-wrap, #tick-details, #role-trace, #path-wrap {margin-bottom: 14px; overflow-wrap: anywhere}
+#skill pre, #tick-details pre, #native-details {margin-top: 5px; max-height: 158px; overflow: auto}
+pre {white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.52 var(--mono); tab-size: 2}
+#arguments {max-height: 220px; overflow: auto; flex: none}
 #initial {display: grid; grid-template-columns: repeat(3,1fr); gap: 10px}
-#initial dd {color: #28535a; overflow-wrap: anywhere; font: 14px/1.5 var(--mono); margin-top: 4px}
-#metrics {color: var(--sub); font-size: 13px; margin-top: 3px}
-.chart {margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line)}
-#series-value {font-weight: 650; color: var(--teal)}
-#plot {display: block; width: 100%; height: clamp(66px,10svh,120px); margin: 4px 0 1px; overflow: visible}
+#initial dd {overflow-wrap: anywhere; font: 13px/1.45 var(--mono); margin-top: 4px}
+#metrics {color: var(--sub); font-size: 13px; margin-top: 4px}
+.chart {margin-top: auto; padding-top: 13px; border-top: 1px solid var(--line)}
+#series-value {font-weight: 650; color: var(--rust)}
+#plot {display: block; width: 100%; height: clamp(58px,9svh,106px); margin: 8px 0 3px; overflow: visible; cursor: crosshair}
 #plot polyline, #plot line {vector-effect: non-scaling-stroke}
 #plot polyline {stroke-linejoin: round; stroke-width: 2; fill: none}
+#curve {stroke: #b8bcb6}
+#progress {stroke: var(--signal); stroke-width: 2.5px}
+#cursor {stroke: #d84311}
+#point {fill: var(--signal)}
 .chart .meta {font: 11px/1.3 var(--mono)}
-#decision-meta {display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; padding-bottom: 14px}
+#decision-meta {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding-bottom: 14px}
 #decision-meta dd {font: 14px/1.7 var(--mono)}
 #actions {border-top: 1px solid var(--line)}
-#actions button {width: 100%; padding: 9px 6px; display: grid; grid-template-columns: 3em 1fr auto; gap: 8px; align-items: center; text-align: left; font-size: 13px; border-radius: 6px; overflow-wrap: anywhere}
-#actions button:hover, #actions button[aria-current=true] {background: var(--light); color: var(--teal)}
+#actions button {width: 100%; padding: 9px 6px; display: grid; grid-template-columns: 3em 1fr auto; gap: 8px; align-items: center; text-align: left; font-size: 13px; overflow-wrap: anywhere}
+#actions button:hover, #actions button[aria-current=true] {background: #fbf0ea; color: var(--rust)}
 #decision-note {font-size: 13px; line-height: 1.5; color: var(--sub); margin: 8px 0}
-.s2 {--accent: #6657b4}
-.s1 {--accent: #b85b18}
-.s0 {--accent: #00796d}
-.layers {display: grid; gap: 7px; font-size: 13px; overflow-wrap: anywhere}
-.layers div {display: grid; grid-template-columns: 6em 1fr; align-items: baseline; padding-left: 8px; border-left: 3px solid var(--accent)}
-.layers dt {font-weight: 650; color: var(--accent)}
+.s2 {--accent: #6d63af}
+.s1 {--accent: #a96523}
+.s0 {--accent: #287a73}
+.layers {display: grid; gap: 8px; font-size: 13px; overflow-wrap: anywhere}
+.layers div {display: grid; grid-template-columns: 6em 1fr; align-items: baseline; padding-left: 9px; border-left: 3px solid var(--accent)}
+.layers dt {font-weight: 620; color: var(--accent)}
 .layers dd {min-width: 0}
 .layers small {display: block}
 #target-args {display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12px/1.6 var(--mono)}
 #clock {font: 12px/1.5 var(--mono); color: var(--sub); margin-bottom: 9px}
-#tick-details {background: #f2f6f7; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; overflow-wrap: anywhere}
-#tick-details pre {max-height: 135px; overflow: auto; margin-block: 6px}
-#scores {display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px}
-#scores div {display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #e4f1ed; border-radius: 6px; font-size: 12px; color: #245649; min-width: 0; overflow-wrap: anywhere}
-#scores dd {font: 600 13px var(--mono)}
-#node-list {display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font: 12px var(--mono); color: var(--sub)}
-#node-list span {background: #e6edf5; color: #274b76; padding: 5px 8px; border-radius: 5px; overflow-wrap: anywhere; max-width: 100%}
-#node-list span:last-child {background: #d9eee8; color: #165648}
-#call-list, #path-details {font: 12px/1.5 var(--mono); overflow-wrap: anywhere; color: var(--sub)}
-#native-wrap {margin-bottom: 12px; padding: 9px 11px; background: #f2f6f7; border-radius: 8px}
+#tick-details pre {margin-block: 6px}
+#scores, #configuration {margin: 7px 0 17px}
+#scores div, #configuration div {padding: 9px 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; overflow-wrap: anywhere}
+#scores dd, #configuration dd {font: 13px/1.5 var(--mono); text-align: right}
+#scores dt {font: 12px/1.5 var(--mono)}
+#configuration dt {flex: none}
+#node-list {display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; font: 12px/1.4 var(--mono); color: var(--sub)}
+#node-list span {border: 1px solid #d4d7d0; border-radius: 4px; padding: 4px 8px; background: #fff; color: var(--ink); overflow-wrap: anywhere; max-width: 100%}
+#node-list span:last-child {border-color: #e6b6a3; background: #fff5f0; color: #a43612}
+#node-list b {font-weight: 400}
+#call-list, #path-details, #events, #roles {font: 12px/1.5 var(--mono); color: var(--sub); overflow-wrap: anywhere}
+#route, #systems {padding-bottom: 14px; border-bottom: 1px solid var(--line)}
+#route-label {font-size: 12px; font-weight: 520}
 #native-details {font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere}
-#events, #roles {font: 12px/1.5 var(--mono); margin-bottom: 8px; overflow-wrap: anywhere}
-.timeline {grid-area: timeline; padding: 12px 17px}
+.timeline {grid-area: timeline; border-top: 1px solid var(--line); padding: 16px 22px}
 #schedule {display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--sub); margin-top: 6px}
-#schedule span::before {content: ""; display: inline-block; height: 5px; width: 14px; vertical-align: 2px; background: var(--accent); border-radius: 2px; margin-right: 5px}
-#selection {font-size: 13px; color: var(--sub); text-align: right}
-#bands {display: flex; overflow-x: auto; gap: 3px; margin: 9px 0 11px; scrollbar-width: thin}
-.band {min-width: 11px; padding: 0; height: 26px; border-radius: 4px; font: 12px var(--mono); background: #e1e9ed; color: #3f535b; container-type: inline-size; flex-basis: 0}
-.band.past {color: #23594f; background: #bee5d8}
-.band[aria-current=true], .band:hover {background: var(--teal); color: white}
+#schedule span::before {content: ""; display: inline-block; height: 5px; width: 14px; vertical-align: 2px; background: var(--accent); border-radius: 1px; margin-right: 5px}
+#selection {font: 12px/1.45 var(--mono); color: var(--sub); text-align: right}
+#bands {display: flex; overflow-x: auto; gap: 3px; margin: 12px 0 14px; scrollbar-width: thin}
+.band {min-width: 13px; height: 36px; border-radius: 3px; font: 12px var(--mono); background: #edeeeb; color: #51534f; container-type: inline-size; flex-basis: 0; box-shadow: inset 0 2px #c9ccc5}
+.band.past {background: #f6e6de; color: #853919; box-shadow: inset 0 2px #e8bea8}
+.band[aria-current=true], .band:hover:enabled {background: #2a2b29; box-shadow: inset 0 2px var(--signal); color: white}
 .band.failed {color: #942f26; background: #ffdbce}
-.band.failed[aria-current=true], .band.failed:hover {background: #a13c35; color: white}
+.band.failed[aria-current=true] {background: #a13c35; color: white}
 .band:focus-visible {outline-offset: -3px}
-.band span {display: none}
-.band.scheduled {height: 39px; display: grid; grid-template-rows: 5px 5px 5px 1fr; gap: 2px; align-items: center; padding: 2px}
-.band i {height: 5px; background: var(--accent,#fff8); border-radius: 2px}
+.band span, .band em {display: none}
+.band em {font-style: normal; margin-left: 10px; font-family: system-ui,sans-serif; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 60px); vertical-align: -2px}
+.band.scheduled {height: 41px; display: grid; grid-template-rows: 4px 4px 4px 1fr; gap: 2px; align-items: center; padding: 3px; box-shadow: none}
+.band i {height: 4px; background: var(--accent,#d6d9d3); border-radius: 1px}
 .band[aria-current=true] i {outline: 1px solid #ffffff80}
 @container (min-width: 32px) {.band span {display: inline}}
-.controls {gap: 7px}
-.controls button, select {padding: 0 10px; border: 1px solid var(--line); height: 34px; border-radius: 7px; display: grid; place-items: center; font-size: 13px}
-.controls button:hover:enabled, select:hover {background: #edf6f5}
-.controls svg {width: 14px; height: 14px; fill: currentColor}
-#play {background: var(--teal); color: #fff; width: 86px; border: none; display: flex; justify-content: center; gap: 6px}
-#play:hover:enabled {background: #00584f}
-#play:disabled {opacity: .58}
-#scrub {min-width: 60px; flex: 1; margin: 0 6px; accent-color: var(--teal); height: 28px; touch-action: pan-y}
-#position {text-align: center; min-width: 64px; white-space: nowrap}
-footer {padding: 12px 1px; flex-wrap: wrap; font-size: 12px; color: var(--sub)}
-kbd {font: 12px var(--mono); color: #2b4850}
-.layout:has(#schedule:not([hidden])) #overview {gap: 8px; padding-block: 12px}
-.layout:has(#schedule:not([hidden])) #plot {height: clamp(48px,7svh,90px)}
-@media(min-width: 996px) {
-  .layout:has(#schedule:not([hidden])) {grid-template-rows: clamp(320px, calc(100svh - 365px), 630px) auto}
+@container (min-width: 121px) {.band:not(.scheduled) em {display: inline-block}}
+.controls {gap: 6px}
+.controls button, select {width: 36px; height: 34px; border-radius: 5px; font-size: 13px}
+.controls svg {width: 16px; height: 16px; fill: currentColor}
+select {border: 1px solid var(--line); padding: 0 5px 0 8px; width: 68px; font: 12px var(--mono)}
+#play {background: var(--ink); color: #fff; width: 88px; gap: 8px}
+#play:hover:enabled {background: #484943}
+#play:disabled {opacity: .5}
+#play svg {width: 12px}
+#scrub {min-width: 60px; flex: 1; margin: 0 12px; height: 32px; touch-action: pan-y; appearance: none; background: none}
+#scrub::-webkit-slider-runnable-track {height: 4px; background: linear-gradient(to right,var(--signal) var(--played),#dedfd9 var(--played)); border-radius: 2px}
+#scrub::-webkit-slider-thumb {appearance: none; margin-top: -5px; width: 14px; height: 14px; background: var(--signal); border-radius: 50%; box-shadow: 0 0 0 2px #fff}
+#scrub::-moz-range-track {background: #dedfd9; height: 4px}
+#scrub::-moz-range-progress, #scrub::-moz-range-thumb {background: var(--signal); border: 0}
+#position {text-align: center; min-width: 62px; white-space: nowrap}
+footer {padding: 11px 1px; flex-wrap: wrap; font-size: 12px; color: var(--sub)}
+kbd {font: 11px var(--mono); color: var(--ink); background: #fff; border: 1px solid #d4d6cf; border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px}
+dialog {border: 1px solid var(--line); border-radius: 8px; padding: 20px 24px; color: var(--ink); width: min(92%,390px); box-shadow: 0 15px 55px #181a1630}
+dialog::backdrop {background: #11131352}
+dialog h2 {font-size: 18px}
+dialog p {display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding: 10px 0; margin-top: 5px; font-size: 13px}
+@media(max-width: 1250px) {#where {display: none}}
+@media(max-width: 1170px) {
+  .wrap {width: 96%}
+  .layout {grid-template-columns: minmax(0,1.7fr) minmax(341px,1fr)}
 }
-@media(max-width: 995px) {
-  .summary {grid-template-columns: 1fr; gap: 12px; padding: 13px 0}
+@media(max-width: 940px) {
+  .summary {grid-template-columns: minmax(0,1fr); gap: 15px; padding: 16px 0}
+  .stats {grid-template-columns: repeat(4,1fr)}
   .stats div:first-child {border: 0; padding-left: 0}
-  .stats dd {font-size: 18px}
-  .layout {grid-template-rows: clamp(315px, calc(100svh - 370px), 500px) auto}
-  .tabs {gap: 12px}
+  .stats dd {font-size: 20px}
+  .layout {grid-template-rows: 425px auto}
+  .tabs {gap: 14px}
 }
-@media(max-width: 755px) {
-  :root {--gap: 10px}
+@media(max-width: 760px) {
   .wrap {width: calc(100% - 24px)}
-  .layout {grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(266px,74vw,410px) auto 345px; grid-template-areas: "view" "timeline" "details"}
-  .layout:has(#schedule:not([hidden])) {grid-template-rows: clamp(266px,74vw,410px) auto 480px}
-  .layout:has(#route:not([hidden])) {grid-template-rows: clamp(266px,74vw,410px) auto 460px}
-  .timeline {padding: 10px 12px}
-  .timeline .spread {align-items: flex-start; flex-direction: column; gap: 2px}
-  #schedule {gap: 3px 9px; font-size: 11px}
-  .stats div {padding: 0 8px}
-  .stats dt, .meta, #selection {font-size: 11px}
-  .stats dd {font-size: 17px}
-  .stats dd small {font-size: 12px}
-  .brand span, #shortcuts {display: none}
-  #outcome {font-size: 12px}
-  #board {gap: 5px}
-  .slot {height: clamp(40px,12vw,72px)}
-  #board span {font-size: 12px}
-  #board .place {padding: 0}
-  .controls {display: grid; gap: 6px; grid-template-columns: 32px 32px 1fr 32px 32px minmax(54px,auto)}
-  .controls button, select {padding: 0 4px; height: 36px}
+  header .wrap {min-height: 50px}
+  .brand {font-size: 18px; gap: 6px}
+  .brand svg {width: 25px}
+  .brand span, #export-label, #shortcuts {display: none}
+  #outcome {font-size: 12px; border: 0; padding-right: 0}
+  header .tools {gap: 4px}
+  #export {width: 34px; padding: 0; border: none}
+  .layout {grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(235px,64vw,435px) auto auto; grid-template-areas: "view" "timeline" "details"}
+  .focused .layout {grid-template-rows: max(300px,calc(100svh - 206px)) auto}
+  h1 {font-size: 21px}
+  .summary {padding: 15px 2px; gap: 13px}
+  #identity {font-size: 11px; margin-top: 6px}
+  .stats div {padding: 0 3vw}
+  .stats dt {font-size: 11px}
+  .stats dd {font-size: 19px}
+  .stats dd small {font-size: 11px}
+  .stage-head {top: 7px}
+  .stage-foot {bottom: 7px}
+  .stage-head,.stage-foot {left: 8px; right: 8px}
+  .stage-head span,.stage-foot span {font-size: 10px; padding: 3px 6px}
+  #expand {padding: 5px}
+  .inspector {border-top: 1px solid var(--line); border-left: none}
+  .timeline {padding: 11px 13px}
+  .timeline .spread {align-items: start; flex-direction: column; gap: 3px}
+  .timeline h2 {display: none}
+  #selection {font-size: 11px; text-align: left}
+  #schedule {gap: 2px 9px; font-size: 10px}
+  #bands {margin: 8px 0}
+  .tabs {gap: 0; justify-content: space-between; padding: 0 4%}
+  .tabs button {font-size: 12px; padding: 13px 0}
+  .pane {overflow: visible; padding: 15px 4%}
+  #plot {height: 88px}
+  .controls {display: grid; gap: 4px; grid-template-columns: 34px 34px 1fr 34px 34px 56px}
+  .controls button, select {padding: 0 3px; width: 100%; height: 34px}
+  #prev-decision {grid-column: 1; grid-row: 2}
+  #prev {grid-column: 2; grid-row: 2}
+  #next {grid-column: 4; grid-row: 2}
+  #next-decision {grid-column: 5; grid-row: 2}
+  #speed {grid-column: 6; grid-row: 2}
   #play {grid-column: 3; grid-row: 2; width: 100%; min-width: 0}
-  #scrub {grid-column: 1/6; grid-row: 1; width: 100%; margin: 0}
-  #position {grid-column: 6; grid-row: 1; min-width: 0; font-size: 11px}
-  #where {font-size: 11px}
-  .tabs {padding: 0 12px}
-  .tabs button {font-size: 12px}
+  #scrub {grid-column: 1/6; grid-row: 1; width: 100%; margin: 0; height: 25px}
+  #position {grid-column: 6; grid-row: 1; min-width: 0}
   #failure {align-items: flex-start; flex-direction: column}
 }
-@media(max-width: 390px) {
-  .stats {grid-template-columns: 1fr 1fr; gap: 4px 0}
-  .stats div {display: flex; align-items: baseline; justify-content: space-between; border: 0}
-  .stats div:nth-child(odd) {padding-left: 0}
-  .stats div:nth-child(even) {padding-right: 0}
-  #where {display: none}
+@media(max-width: 370px) {
+  #help, #export {width: 27px}
+  #outcome {font-size: 11px; gap: 5px}
+  .brand {font-size: 16px}
+  .stats div {padding: 0 5px}
+  .stats dt {font-size: 10px}
+  .stats dd {font-size: 16px}
+  .tabs button {font-size: 11px}
+  .controls {grid-template-columns: 26px 26px 1fr 26px 26px 52px}
+}
+@media print {
+  .layout {display: block}
+  #stage {height: 400px}
+  .tools button, #expand, .controls, footer {display: none}
+  .pane {overflow: visible}
+}
+#params {display: grid; gap: 6px; color: var(--ink); font: 12px/1.45 var(--mono)}
+#params .pair {display: flex; justify-content: space-between; gap: 16px; padding-block: 6px; border-block: 1px solid #e7e8e3; overflow-wrap: anywhere}
+#params .pair span:first-child {color: var(--sub)}
+#params .pair span:last-child {text-align: right; font-weight: 600}
+.swatch {width: 10px; height: 10px; border: 1px solid #0001; display: inline-block; margin-right: 7px; border-radius: 2px}
+.signal {display: grid; grid-template-columns: 38px minmax(30px, 1fr) 86px; align-items: center; gap: 8px}
+.signal span:first-child {color: var(--sub)}
+.signal span:last-child {text-align: right}
+.track {height: 6px; position: relative; background: #edeeeb; border-radius: 1px}
+.track b {position: absolute; height: 100%; background: var(--signal)}
+.track b.negative {background: #48708a}
+.track::after {content: ""; position: absolute; top: -2px; bottom: -2px; left: 50%; border-left: 1px solid #5b5e55}
+#params.many {max-height: 116px; overflow: auto; padding-right: 5px}
+#argument-wrap {margin-top: 14px}
+#arguments {margin-top: 6px}
+#stage[data-view="diagram"] .stage-foot span {background: none}
+#stage[data-view="diagram"] .stage-head span {background: none}
+#stage[data-view="camera"] .stage-foot {justify-content: flex-end}
+#stage[data-view="state"] .stage-foot {justify-content: flex-end}
+#action, #series-value {font-variant-numeric: tabular-nums}
+@media(min-width: 941px) and (max-height: 815px) {
+  .summary {padding-block: 16px}
+  header .wrap {min-height: 52px}
+  .layout {grid-template-rows: clamp(376px,calc(100svh - 347px),470px) auto}
+  .timeline {padding-block: 13px}
+  .tabs button {padding-block: 11px}
+  #overview {padding-block: 12px; gap: 10px}
+  #route, #systems {padding-bottom: 9px}
+  .layers {gap: 4px}
+  .chart {padding-top: 8px}
+  #plot {height: 55px}
+  #params {gap: 4px}
+  #clock {margin-bottom: 5px}
+  .layout:has(#schedule:not([hidden])) #overview {gap: 6px; padding-block: 9px}
+  #overview:has(#systems:not([hidden])) .chart {padding-top: 5px}
+  #overview:has(#systems:not([hidden])) #plot {height: 45px; margin-block: 4px 0}
+  #overview:has(#systems:not([hidden])) #metrics {margin-top: 0}
+  #bands {margin-block: 9px}
+}
+@media(max-width: 760px) {
+  #scene, #rail {inset: 9px -3% 15px}
+  .stage-head span, .stage-foot span {padding: 2px 3px}
+  .chart {margin-top: 0}
+  .signal {grid-template-columns: 34px minmax(20px,1fr) 74px}
+  .stats dd {overflow-wrap: anywhere}
+  #params.many {max-height: 244px}
+}
+@media(min-width: 480px) and (max-width: 760px) {
+  #scene, #rail {inset: 21px 0 21px}
 }
 </style>
 </head>
@@ -211,15 +322,36 @@ kbd {font: 12px var(--mono); color: #2b4850}
 <header>
   <div class="wrap flex spread">
     <div class="brand flex">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M5 23 15 6 27 23Z" fill="none" stroke="#78d9bb" stroke-width="2.5"/>
-        <g fill="#9ff4d4"><circle cx="5" cy="23" r="4"/><circle cx="15" cy="6" r="4"/><circle cx="27" cy="23" r="4"/></g>
+      <svg width="31" height="31" viewBox="0 0 34 34" aria-hidden="true">
+        <path d="M3 29V11a7 7 0 0 1 7-7h11a7 7 0 1 1 0 14h-8l13 11" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/>
+        <circle cx="22" cy="11" r="2.6" fill="#ed5b2c"/><circle cx="26" cy="28" r="4.1" fill="#ed5b2c" stroke="white" stroke-width="1.6"/>
       </svg>
       RoboChord<span>Episode replay</span>
     </div>
-    <span id="outcome"></span>
+    <div class="tools flex">
+      <span id="outcome"></span>
+      <button id="help" class="icon-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.5M9.5 9h.5M14 9h.5M18.5 9h.5M5 12h.5M9.5 12h.5M14 12h.5M18.5 12h.5M8 15h8"/></svg>
+      </button>
+      <button id="export" class="util" aria-label="Download trace as JSON" title="Download trace as JSON, including any camera frames">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        <span id="export-label">Export JSON</span>
+      </button>
+    </div>
   </div>
 </header>
+<dialog id="keys" aria-labelledby="keys-title">
+  <div class="spread flex">
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <form method="dialog"><button class="icon-btn" aria-label="Close shortcuts" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
+  </div>
+  <p>Play or pause <kbd>Space</kbd></p>
+  <p>Previous or next step <kbd>← →</kbd></p>
+  <p>Previous or next decision <kbd>Shift + ← →</kbd></p>
+  <p>Start or end <kbd>Home / End</kbd></p>
+  <p>Expand or restore view <kbd>F</kbd></p>
+  <p>Show shortcuts <kbd>?</kbd></p>
+</dialog>
 <main class="wrap">
   <section class="summary" aria-label="Episode summary">
     <div>
@@ -233,15 +365,149 @@ kbd {font: 12px var(--mono); color: #2b4850}
       <div><dt>Total reward</dt><dd id="reward"></dd></div>
     </dl>
   </section>
-  <dl id="scores" aria-label="Episode metrics" hidden></dl>
   <div class="flex spread" id="failure" hidden>
     <span id="error"></span><button id="inspect-stop">Inspect stop ↗</button>
   </div>
   <div class="layout">
     <section id="stage" class="panel" aria-label="Simulation replay">
-      <div class="stage-head flex spread"><span id="display"></span><span class="code" id="frame"></span></div>
+      <div class="stage-head flex spread">
+        <span id="display"></span>
+        <button id="expand" title="Expand view (F)" aria-label="Expand view" aria-pressed="false">
+          <svg class="icon grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+          <svg class="icon shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6"/></svg>
+        </button>
+      </div>
+      <div class="stage-foot flex spread"><span id="feedback" hidden></span><span id="frame"></span></div>
       <img id="camera" alt="Simulation camera at selected step" hidden>
-      <div id="scene" hidden><div id="board"></div><div id="feedback" class="code"></div></div>
+      <div id="scene" hidden><svg id="board" viewBox="0 0 800 480" role="img" aria-label="Symbolic block sorting" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="steel" x2="0" y2="1">
+              <stop stop-color="#fafbf9"/><stop offset=".47" stop-color="#e5e6e2"/><stop offset="1" stop-color="#c7c9c5"/>
+            </linearGradient>
+            <linearGradient id="gunmetal" x2="0" y2="1">
+              <stop stop-color="#595c5d"/><stop offset="1" stop-color="#2b2e30"/>
+            </linearGradient>
+            <linearGradient id="tray" x2="0" y2="1">
+              <stop stop-color="#c1c4be"/><stop offset=".2" stop-color="#d6d8d2"/><stop offset="1" stop-color="#e2e3df"/>
+            </linearGradient>
+            <pattern id="notches" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M.5 0v6" stroke="#626561" stroke-width="1"/></pattern>
+            <pattern id="perforation" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="10" cy="11" r="1.55" fill="#fff"/><circle cx="10" cy="10" r="1.55" fill="#a7aaa5"/>
+            </pattern>
+            <g id="fastener"><circle r="4.4" cy=".8" fill="#fff" /><circle r="4.4" fill="#838681"/><circle r="3.45" fill="#b6b8b5"/><path d="M-2 1.3 2-1.3" stroke="#555954" stroke-width="1.6"/></g>
+            <g id="target-port">
+              <rect x="-70" y="-33" width="140" height="75" rx="8" fill="#fafbf7" stroke="#c6c9c1"/>
+              <rect x="-70" y="-35" width="140" height="75" rx="8" fill="url(#tray)" stroke="#a4a7a2"/>
+              <rect x="-60" y="-26" width="120" height="56" rx="4" fill="none" stroke="#888d85" stroke-dasharray="5 4"/>
+              <path d="M-8 2H8M0-6v16" stroke="#949890"/>
+              <rect x="-23" y="35" width="46" height="5" rx="1.5" fill="currentColor"/>
+            </g>
+            <g id="cube" stroke-linejoin="round">
+              <path d="M-28 30 8 42 46 27 14 12Z" fill="#373c37" opacity=".14"/>
+              <path d="M-32-19 0-32 32-19V19L0 32-32 19Z" fill="currentColor" stroke="currentColor" stroke-width="4"/>
+              <path d="M-33-18 0-4V33L-33 19Z" fill="#22262a" opacity=".05"/>
+              <path d="M0-5 33-19V19L0 33Z" fill="#1c1c2a" opacity=".23"/>
+              <path d="M-32-19 0-32 32-19 0-5Z" fill="#fff" opacity=".32" stroke="white" stroke-width="1.5"/>
+              <path d="M-32-19 0-5 32-19M0-5V31" stroke="#fff" stroke-opacity=".5" fill="none" stroke-width="1.6"/>
+            </g>
+            <g id="pad">
+              <rect x="-44" y="11" width="20" height="24" fill="url(#steel)" stroke="#878b87"/>
+              <path d="M-50 27h20v17h-5v42h-11l-4-26Z" fill="url(#gunmetal)" stroke="#222726"/>
+              <path d="M-46 43v17l2 20" stroke="#8a8f8c" fill="none"/>
+              <rect x="-40" y="58" width="7" height="26" rx="1.4" fill="#202322"/>
+              <circle cx="-40" cy="36" r="3" fill="#999e9d"/><circle cx="-40" cy="36" r="1.4" fill="#222625"/>
+            </g>
+          </defs>
+          <g fill="none" stroke="#838782" stroke-width="1.3">
+            <path d="M69 107h-12m6-6v12M743 107h-12m6-6v12M69 397h-12m6-6v12M743 397h-12m6-6v12"/>
+          </g>
+          <g>
+            <rect x="92" y="204" width="616" height="210" rx="17" fill="#30392f" opacity=".1"/>
+            <rect x="94" y="192" width="612" height="214" rx="16" fill="#b9bcb6" stroke="#999e98"/>
+            <rect x="94" y="187" width="612" height="211" rx="15" fill="#fafbf9" stroke="#a9aca7"/>
+            <rect x="96" y="191" width="608" height="205" rx="13" fill="#e2e4df"/>
+            <rect x="105" y="198" width="590" height="98" rx="6" fill="url(#perforation)"/>
+            <path d="M100 296H700" stroke="#bbbfb7"/><path d="M100 297H700" stroke="#fff"/>
+            <use href="#fastener" x="110" y="203"/><use href="#fastener" x="690" y="203"/>
+            <use href="#fastener" x="110" y="381"/><use href="#fastener" x="690" y="381"/>
+            <g fill="#60645f" font-family="Consolas,monospace" font-size="13" letter-spacing="1">
+              <text transform="translate(131 267) rotate(-90)">TABLE</text>
+              <text transform="translate(131 366) rotate(-90)">BINS</text>
+            </g>
+            <g fill="none" stroke="#b5b9b1" stroke-width="1.5" stroke-dasharray="6 4">
+              <rect x="168" y="214" width="104" height="65" rx="6"/>
+              <rect x="348" y="214" width="104" height="65" rx="6"/>
+              <rect x="528" y="214" width="104" height="65" rx="6"/>
+            </g>
+            <use href="#target-port" x="220" y="345" color="#ec603b"/>
+            <use href="#target-port" x="400" y="345" color="#6564d5"/>
+            <use href="#target-port" x="580" y="345" color="#2ba984"/>
+            <g font-family="Consolas,monospace" font-size="14" letter-spacing="1.5" text-anchor="middle" fill="#535751">
+              <text x="220" y="438">CORAL</text><text x="400" y="438">INDIGO</text><text x="580" y="438">MINT</text>
+            </g>
+          </g>
+          <g>
+            <rect x="92" y="69" width="616" height="31" rx="5" fill="#27362d" opacity=".11"/>
+            <rect x="93" y="60" width="614" height="33" rx="4" fill="url(#steel)" stroke="#a2a6a3"/>
+            <path d="M102 69H698M102 84H698" stroke="#a4a9a6"/>
+            <path d="M102 66H698M102 86H698" stroke="#fff"/>
+            <rect x="115" y="72" width="570" height="8" rx="2" fill="url(#gunmetal)"/>
+            <path d="M118 76H682" stroke="#848886"/>
+            <rect x="129" y="57" height="6" width="542" fill="url(#notches)"/>
+            <rect x="90" y="55" width="28" height="42" rx="4" fill="url(#gunmetal)"/>
+            <rect x="682" y="55" width="28" height="42" rx="4" fill="url(#gunmetal)"/>
+            <use href="#fastener" x="104" y="76"/><use href="#fastener" x="696" y="76"/>
+          </g>
+          <g id="jaws" transform="translate(400 78)">
+            <rect x="-55" y="-29" width="110" height="57" rx="6" fill="#20242424"/>
+            <rect x="-52" y="-32" width="104" height="57" rx="6" fill="url(#gunmetal)" stroke="#292c2a"/>
+            <rect x="-61" y="-23" width="122" height="42" rx="7" fill="url(#steel)" stroke="#90928e"/>
+            <path d="M-43-20v36M43-20v36" stroke="#bfc1bd"/>
+            <rect x="-32" y="-13" width="64" height="21" rx="3" fill="#2f3333"/>
+            <path d="M-24-2h33" stroke="#ec693c" stroke-width="4"/><circle cx="23" cy="-2" r="2.5" fill="#afe3bc"/>
+            <use href="#fastener" x="-51" y="-2"/><use href="#fastener" x="51" y="-2"/>
+            <use id="jaw-left" href="#pad"/><use id="jaw-right" href="#pad" transform="scale(-1 1)"/>
+          </g>
+          <use id="cube-coral" href="#cube" x="220" y="242" color="#f56740"/>
+          <use id="cube-indigo" href="#cube" x="400" y="242" color="#7270e9"/>
+          <use id="cube-mint" href="#cube" x="580" y="242" color="#45c99e"/>
+        </svg></div>
+      <div id="rail" hidden><svg id="carriage" viewBox="0 0 800 440" role="img" aria-label="Carriage position on the simulated rail">
+          <g font-family="Consolas,monospace" fill="#383a37">
+            <text id="rail-value" x="400" y="103" text-anchor="middle" font-size="30"></text>
+            <path d="M76 202H724" stroke="#6c716a" stroke-width="44"/>
+            <rect x="76" y="181" width="648" height="38" fill="url(#steel)"/>
+            <path d="M76 199H724" stroke="#383a37" stroke-width="10"/>
+            <path d="M76 198H724" stroke="#858884" stroke-width="2"/>
+            <rect x="57" y="165" width="35" height="71" rx="4" fill="#454846"/>
+            <rect x="708" y="165" width="35" height="71" rx="4" fill="#454846"/>
+            <use href="#fastener" x="74" y="200"/><use href="#fastener" x="726" y="200"/>
+            <path d="M120 272H680" stroke="#747975"/>
+            <rect x="120" y="272" width="560" height="7" fill="url(#notches)"/>
+            <path d="M120 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="120" y="310" font-size="16">0</text>
+            <path d="M190 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="190" y="310" font-size="16">1</text>
+            <path d="M260 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="260" y="310" font-size="16">2</text>
+            <path d="M330 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="330" y="310" font-size="16">3</text>
+            <path d="M400 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="400" y="310" font-size="16">4</text>
+            <path d="M470 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="470" y="310" font-size="16">5</text>
+            <path d="M540 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="540" y="310" font-size="16">6</text>
+            <path d="M610 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="610" y="310" font-size="16">7</text>
+            <path d="M680 272v14" stroke="#3c3e39"/><text text-anchor="middle" x="680" y="310" font-size="16">8</text>
+            <g id="rail-marker" fill="#a13716">
+              <path d="M0 155v116" stroke="currentColor" stroke-dasharray="4 4"/>
+              <path d="M-7 150H7L0 160Z" fill="#ed5b2c"/>
+              <text text-anchor="middle" y="136" font-size="14">TARGET</text>
+            </g>
+            <g id="sled" transform="translate(120 200)">
+              <rect x="-38" y="-45" width="76" height="93" rx="7" fill="url(#gunmetal)" stroke="#242723"/>
+              <rect x="-34" y="-40" width="68" height="79" rx="5" fill="url(#steel)"/>
+              <rect x="-27" y="-26" width="54" height="52" rx="4" fill="#ed5b2c"/>
+              <use href="#fastener" x="-20" y="-18"/><use href="#fastener" x="20" y="18"/>
+              <path d="M-7 47H7L0 60Z" fill="#333"/>
+            </g>
+            <text x="400" y="363" font-size="14" text-anchor="middle" letter-spacing="2">RAIL POSITION</text>
+          </g>
+        </svg></div>
       <pre id="raw" tabindex="0" hidden></pre>
     </section>
     <section class="timeline panel" aria-label="Playback controls">
@@ -256,21 +522,21 @@ kbd {font: 12px var(--mono); color: #2b4850}
       </div>
       <div id="bands" role="group" aria-label="Jump to a decision"></div>
       <div class="controls flex">
-        <button id="play"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="symbol" d="M3 1 15 8 3 15Z"/></svg><span id="play-text">Play</span></button>
         <button id="prev-decision" aria-label="Previous decision" title="Previous decision (Shift + ←)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 0 8 8 14ZM16 2 8 8 16 14Z" fill-rule="evenodd"/></svg>
         </button>
         <button id="prev" aria-label="Previous frame" title="Previous frame (←)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2H3V14H1ZM14 2 4 8 14 14Z"/></svg>
         </button>
-        <input type="range" id="scrub" min="0" step="1" value="0" aria-label="Episode step">
-        <span class="code" id="position"></span>
+        <button id="play"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="symbol" d="M3 1 15 8 3 15Z"/></svg><span id="play-text">Play</span></button>
         <button id="next" aria-label="Next frame" title="Next frame (→)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 2H15V14H13ZM2 2 12 8 2 14Z"/></svg>
         </button>
         <button id="next-decision" aria-label="Next decision" title="Next decision (Shift + →)">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M0 2 8 8 0 14ZM8 2 16 8 8 14Z"/></svg>
         </button>
+        <input type="range" id="scrub" min="0" step="1" value="0" aria-label="Episode step">
+        <span class="code" id="position"></span>
         <select id="speed" aria-label="Playback speed" title="Playback speed">
           <option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
         </select>
@@ -281,6 +547,7 @@ kbd {font: 12px var(--mono); color: #2b4850}
         <button aria-controls="overview" aria-pressed="true">Overview</button>
         <button aria-controls="decision" aria-pressed="false">Decision</button>
         <button aria-controls="observation" aria-pressed="false">Observation</button>
+        <button aria-controls="run-info" aria-pressed="false">Run</button>
         <small id="where"></small>
       </div>
       <div id="overview" class="pane" tabindex="0">
@@ -303,7 +570,7 @@ kbd {font: 12px var(--mono); color: #2b4850}
           <div><dt>Decision time</dt><dd id="time"></dd></div>
           <div><dt>Env time</dt><dd id="env-time"></dd></div>
         </dl>
-        <pre id="arguments" tabindex="0" hidden></pre>
+        <div id="params" hidden></div>
         <div class="chart">
           <div class="flex spread"><h2 id="series-name"></h2><span id="series-value" class="code"></span></div>
           <svg id="plot" viewBox="0 0 400 80" preserveAspectRatio="none" role="img" aria-labelledby="series-name series-value">
@@ -346,13 +613,21 @@ kbd {font: 12px var(--mono); color: #2b4850}
         <h2 id="executed">Executed actions</h2>
         <p id="decision-note"></p>
         <div id="actions"></div>
+        <div id="argument-wrap" hidden><small>Action arguments at this step</small><pre id="arguments" tabindex="0"></pre></div>
+      </div>
+      <div id="run-info" class="pane" tabindex="0" hidden>
+        <h2 id="scores-title">Episode metrics</h2>
+        <dl id="scores" aria-label="Episode metrics" hidden></dl>
+        <h2>Configuration</h2>
+        <dl id="configuration"></dl>
+        <small>Times reflect the recorded run. Playback speed is illustrative.</small>
       </div>
       <div id="observation" class="pane" tabindex="0" hidden><pre id="state"></pre></div>
     </section>
   </div>
   <footer class="flex spread">
     <span id="shortcuts"><kbd>← →</kbd> Step &nbsp; · &nbsp; <kbd>Shift + ← →</kbd> Decision &nbsp; · &nbsp; <kbd>Space</kbd> Play or pause</span>
-    <span>Recorded observations · Playback speed is illustrative</span>
+    <span>Local replay · Recorded observations</span>
   </footer>
 </main>
 <script id="trace" type="application/json">__EPISODE__</script>
@@ -368,7 +643,7 @@ const {summary, steps, decisions} = run;
 const frames = [run.initial, ...steps.map(step => step.observation)];
 const end = steps.length;
 const scores = Object.entries(summary.metrics || {});
-by("scores").hidden = !scores.length;
+by("scores").hidden = by("scores-title").hidden = !scores.length;
 for (const [name, value] of scores) {
   const pair = node("div");
   pair.append(node("dt", name), node("dd", value == null ? "—" : String(value)));
@@ -383,7 +658,17 @@ const reason = reasons.get(summary.stop) || summary.stop;
 const error = summary.error || (summary.stop === "call_budget" ?
   "The model call budget was exhausted." : summary.stop === "error" ? "Execution stopped." : "");
 text("title", summary.task);
-text("identity", [summary.environment, "Seed " + summary.seed, summary.model, summary.harness].join("   ·   "));
+const harnessName = summary.harness.split("(")[0];
+text("identity", [summary.environment, "Seed " + summary.seed, harnessName].join("  /  "));
+document.title = summary.task + " · RoboChord";
+for (const [label, value] of [
+  ["Environment", summary.environment], ["Seed", summary.seed], ["Harness", summary.harness],
+  ["Model", summary.model], ["Decision time", ms(summary.decision_ms)], ["Simulator time", ms(summary.env_ms)]
+]) {
+  const pair = node("div");
+  pair.append(node("dt", label), node("dd", value));
+  by("configuration").append(pair);
+}
 text("outcome", reason);
 by("outcome").className = summary.stop === "success" ? "success" :
   summary.stop === "error" ? "error" : summary.success === false || summary.stop.endsWith("budget") ? "limit" : "";
@@ -441,44 +726,61 @@ function node(tag, value, css) {
   if (css) element.className = css;
   return element;
 }
+// Render the recorded symbolic states. The gripper is schematic, not a pose estimate.
 function drawTable(state) {
-  const board = by("board"), colors = ["coral", "indigo", "mint"];
-  board.replaceChildren(node("span"));
-  for (const color of colors) board.append(node("span", color[0].toUpperCase() + color.slice(1)));
-  for (const [name, row] of [["Table", state.blocks], ["Gripper", [state.held]], ["Sorted", state.sorted]]) {
-    board.append(node("span", name, "place"));
-    for (const color of colors) {
-      const cell = node("div", null, "slot");
-      if (row.includes(color)) {
-        const block = node("div", null, "block " + color);
-        block.setAttribute("role", "img");
-        block.setAttribute("aria-label", color + " on " + name.toLowerCase());
-        cell.append(block);
-      }
-      board.append(cell);
-    }
-  }
-  text("feedback", state.feedback);
+  const colors = ["coral", "indigo", "mint"];
+  const cubes = [by("cube-coral"), by("cube-indigo"), by("cube-mint")];
+  const hand = colors.indexOf(state.held);
+  by("jaws").setAttribute("transform", "translate(" + (hand < 0 ? 400 : 220 + 180 * hand) + " 78)");
+  const aperture = hand < 0 ? 16 : 1;
+  by("jaw-left").setAttribute("transform", "translate(" + -aperture + " 0)");
+  by("jaw-right").setAttribute("transform", "translate(" + aperture + " 0) scale(-1 1)");
+  colors.forEach((color, index) => {
+    const block = cubes[index];
+    const place = index === hand ? 150 : state.sorted.includes(color) ? 342 : state.blocks.includes(color) ? 241 : null;
+    block.setAttribute("visibility", place == null ? "hidden" : "visible");
+    block.setAttribute("y", place ?? 0);
+  });
+  by("board").setAttribute("aria-label", "Table: " + (state.blocks.join(", ") || "empty") +
+    ". Gripper: " + (state.held || "empty") + ". Sorted: " + (state.sorted.join(", ") || "none"));
+  text("feedback", state.feedback === "ready" ? "Gripper open" : state.feedback);
 }
 function drawScene(obs, imageFailed = false) {
   const state = obs.state;
   const hasImage = Boolean(obs.jpeg) && !imageFailed;
   const table = !hasImage && summary.environment === "tabletop" &&
     Array.isArray(state.blocks) && Array.isArray(state.sorted);
+  const onRail = !hasImage && summary.environment === "Rail / ReverseMotor" &&
+    Number.isInteger(state.position) && state.position >= 0 && state.position <= 8 &&
+    (state.marker === null || (Number.isInteger(state.marker) && state.marker >= 0 && state.marker <= 8));
   by("camera").hidden = !hasImage;
   by("scene").hidden = !table;
-  by("raw").hidden = hasImage || table;
+  by("rail").hidden = !onRail;
+  by("raw").hidden = hasImage || table || onRail;
+  by("feedback").hidden = !table && !onRail;
+  by("stage").setAttribute("data-view", hasImage ? "camera" : table || onRail ? "diagram" : "state");
   if (hasImage) {
     text("display", "Simulation camera");
     by("camera").src = "data:image/jpeg;base64," + obs.jpeg;
   } else if (table) {
     text("display", "Symbolic tabletop");
     drawTable(state);
+  } else if (onRail) {
+    text("display", "Rail schematic");
+    text("rail-value", "x = " + state.position);
+    by("sled").setAttribute("transform", "translate(" + (120 + 70 * state.position) + " 200)");
+    by("carriage").setAttribute("aria-label", "Carriage at " + state.position + (state.marker == null ? ", marker hidden" : ", target at " + state.marker));
+    by("rail-marker").setAttribute("visibility", state.marker == null ? "hidden" : "visible");
+    by("rail-marker").setAttribute("transform", "translate(" + (120 + 70 * state.marker) + " 0)");
+    text("feedback", state.marker == null ? "Marker hidden" : "Marker at " + state.marker);
   } else {
     text("display", imageFailed ? "Camera unavailable · State only" : "State only");
-    text("raw", Object.entries(state).map(([key, value]) =>
-      key + "\n" + JSON.stringify(value, (_, v) => typeof v === "number" ? +v.toFixed(6) : v)
-    ).join("\n\n"));
+    const raw = by("raw");
+    raw.replaceChildren();
+    for (const [key, value] of Object.entries(state)) {
+      raw.append(node("span", key + "\n", "key"), node("span", JSON.stringify(value, (_, v) =>
+        typeof v === "number" ? +v.toFixed(6) : v) + "\n\n"));
+    }
   }
 }
 
@@ -560,6 +862,13 @@ const bands = groups.map((group, index) => {
   }
   button.setAttribute("aria-label", button.title);
   button.append(node("span", d.system ? "T" + d.system.tick : "D" + (index + 1)));
+  if (!hasSchedule && group.length) {
+    const action = steps[group[0]-1].action.name;
+    const label = group.length > 1 ? action + " +" + (group.length - 1) : action;
+    button.append(node("em", label));
+    button.title += " · " + label;
+    button.setAttribute("aria-label", button.title);
+  }
   button.onclick = () => jumpTo(index);
   by("bands").append(button);
   return button;
@@ -594,7 +903,7 @@ function drawDecision(index, frame) {
     if (i) nodes.append(node("b", "→"));
     nodes.append(node("span", name));
   });
-  text("call-list", calls.length ? "Models · " + calls.join(" → ") : "No model calls");
+  text("call-list", calls.length ? "Models · " + calls.join(" → ") : route?.model_calls ? "Model calls · " + route.model_calls : "No model calls");
   by("path-wrap").hidden = !d?.path?.length;
   text("path-details", (d?.path || []).join(" → "));
   const native = group.length ? steps[frame-1]?.native_action : null;
@@ -627,6 +936,60 @@ function drawDecision(index, frame) {
   }
 }
 
+// Keep exact values in the Decision pane. Scale equal-length control vectors consistently.
+const ranges = new Map();
+for (const {action} of steps) {
+  const values = action.arguments?.values;
+  if (action.name !== "control" || !Array.isArray(values)) continue;
+  let limit = ranges.get(values.length) || 1;
+  for (const value of values) if (Number.isFinite(value)) limit = Math.max(limit, Math.abs(value));
+  ranges.set(values.length, limit);
+}
+function drawArguments(action) {
+  const panel = by("params");
+  panel.replaceChildren();
+  panel.hidden = !action;
+  if (!action) return;
+  const args = action.arguments || {};
+  const values = args.values;
+  const vector = action.name === "control" && Object.keys(args).length === 1 &&
+    Array.isArray(values) && values.length && values.every(Number.isFinite);
+  panel.classList.toggle("many", !!vector && values.length > 5);
+  if (vector) {
+    const scale = ranges.get(values.length);
+    const cartesian = ["FetchReach-v4", "FetchPickAndPlace-v4", "PandaReach-v0"].includes(summary.environment) &&
+      values.length === 4;
+    values.forEach((value, i) => {
+      const label = cartesian ? ["Δx", "Δy", "Δz", "Grip"][i] : "u" + i;
+      const row = node("div", null, "signal"), track = node("div", null, "track");
+      const bar = node("b", null, value < 0 ? "negative" : "");
+      const percent = value / scale * 50;
+      bar.style.left = (50 + Math.min(percent, 0)) + "%";
+      bar.style.width = Math.abs(percent) + "%";
+      track.append(bar);
+      track.setAttribute("aria-hidden", "true");
+      row.append(node("span", label), track, node("span", fmt(value)));
+      row.title = label + " = " + value + "   ·   Scale ±" + scale;
+      panel.append(row);
+    });
+    return;
+  }
+  panel.hidden = !Object.keys(args).length;
+  for (const [key, value] of Object.entries(args)) {
+    const row = node("div", null, "pair"), result = node("span");
+    if (summary.environment === "tabletop" && ["coral", "indigo", "mint"].includes(value)) {
+      const swatch = node("i", null, "swatch");
+      swatch.style.backgroundColor = {coral: "#f56740", indigo: "#7270e9", mint: "#45c99e"}[value];
+      result.append(swatch);
+    }
+    const display = typeof value === "string" ? value : JSON.stringify(value, (_, v) =>
+      typeof v === "number" ? +v.toFixed(5) : v);
+    result.append(display);
+    row.append(node("span", key), result);
+    panel.append(row);
+  }
+}
+
 let frame = 0, selected = -1, timer = null;
 function show(i, decisionIndex = null) {
   frame = Math.min(end, Math.max(0, i));
@@ -638,6 +1001,7 @@ function show(i, decisionIndex = null) {
   text("position", position);
   text("frame", "Step " + position);
   by("scrub").value = frame;
+  by("scrub").style.setProperty("--played", (100 * frame / (end || 1)) + "%");
   by("scrub").setAttribute("aria-valuetext", "Step " + position);
   by("prev").disabled = frame === 0;
   by("next").disabled = frame === end;
@@ -649,9 +1013,10 @@ function show(i, decisionIndex = null) {
   text("metrics", empty || !end ? (error || reason) : step ?
     "Reward " + fmt(step.reward) + "   ·   Environment " + ms(step.env_ms) :
     "Reset observation before the first decision");
-  by("arguments").hidden = reset;
+  by("argument-wrap").hidden = reset;
+  drawArguments(reset ? null : step.action);
   by("initial").hidden = !reset;
-  if (!reset) text("arguments", pretty(step.action.arguments));
+  text("arguments", reset ? "" : pretty(step.action.arguments));
   text("state", pretty(obs.state));
   drawScene(obs);
   drawPlot(frame);
@@ -674,7 +1039,10 @@ function jumpTo(index) {
   if (index < 0) return seek(0);
   if (index >= groups.length) return;
   seek(groups[index][0] ?? end, index);
-  if (!groups[index].length) selectPane("decision");
+  if (!groups[index].length) {
+    if (document.body.classList.contains("focused")) expand();
+    selectPane("decision");
+  }
 }
 function togglePlay() {
   if (!end || timer !== null) return pause();
@@ -697,8 +1065,52 @@ by("prev-decision").onclick = () => jumpTo(selected - 1);
 by("scrub").oninput = event => seek(Number(event.target.value));
 by("scrub").onpointerdown = pause;
 by("speed").onchange = () => { if (timer !== null) { pause(); togglePlay() } };
+const shortcuts = by("keys");
+by("help").onclick = () => {
+  pause();
+  shortcuts.showModal();
+};
+by("export").onclick = () => {
+  const link = document.createElement("a");
+  // Keep integer IDs and seeds intact, including values outside JS number precision.
+  const file = new Blob([by("trace").textContent], {type: "application/json"});
+  const url = URL.createObjectURL(file);
+  link.download = "robochord-seed-" + summary.seed + ".json";
+  link.href = url;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+function expand() {
+  const focused = document.body.classList.toggle("focused");
+  const button = by("expand");
+  const label = focused ? "Restore view" : "Expand view";
+  button.setAttribute("aria-pressed", String(focused));
+  button.setAttribute("aria-label", label);
+  button.title = label + " (F)";
+  if (focused) button.focus({preventScroll: true});
+  window.scrollTo(0, 0);
+}
+by("expand").onclick = expand;
+by("plot").onclick = event => {
+  const box = by("plot").getBoundingClientRect();
+  const fraction = ((event.clientX - box.left) / box.width * 400 - 5) / 390;
+  seek(Math.round(fraction * end));
+};
 document.addEventListener("keydown", event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target.tagName === "SELECT") return;
+  if (event.altKey || event.ctrlKey || event.metaKey || shortcuts.open) return;
+  if (event.target.tagName === "SELECT" && event.key !== "Escape") return;
+  if (event.key === "?") {
+    event.preventDefault();
+    by("help").click();
+    return;
+  }
+  if (event.key.toLowerCase() === "f" || (event.key === "Escape" && document.body.classList.contains("focused"))) {
+    event.preventDefault();
+    if (!event.repeat) expand();
+    return;
+  }
   if (event.key === " " && event.target.tagName !== "BUTTON") {
     event.preventDefault();
     if (!event.repeat) togglePlay();

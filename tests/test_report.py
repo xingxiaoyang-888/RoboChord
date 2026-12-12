@@ -26,6 +26,18 @@ def test_viewer_script_is_authorized_by_its_own_csp():
     assert set(re.findall(r'(?:by|text)\("([^"]+)"', script)) <= set(ids)
 
 
+def test_viewer_controls_and_labels_resolve_offline():
+    html = files("robochord").joinpath("report.html").read_text(encoding="utf-8")
+    ids = set(re.findall(r'\bid="([^"]+)"', html))
+    panels = re.findall(r'aria-controls="([^"]+)"', html)
+    assert set(panels) == {"overview", "decision", "observation", "run-info"}
+    assert set(panels) <= ids
+    for labels in re.findall(r'aria-labelledby="([^"]+)"', html):
+        assert set(labels.split()) <= ids
+    # Opening a saved report must not depend on a CDN or external stylesheet.
+    assert not re.search(r'<(?:script|link|img)\b[^>]*(?:src|href)="https?://', html, re.I)
+
+
 def test_failure_report_preserves_last_observation_and_escapes_error(tmp_path):
     with Agent(DemoPolicy(), Chunked(3), Tabletop()) as agent:
         run = agent.run("Sort")

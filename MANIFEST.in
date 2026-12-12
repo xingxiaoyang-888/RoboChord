@@ -1,6 +1,6 @@
 recursive-include docs *.md *.json
-recursive-include docs/media *.gif
+recursive-include docs/media *.gif *.png
 recursive-include examples *.py
 recursive-include configs *.yaml
-include CHANGELOG.md CONTRIBUTING.md
+include CHANGELOG.md CONTRIBUTING.md README.zh-CN.md
 recursive-include src/robochord/starter *.md *.yaml
