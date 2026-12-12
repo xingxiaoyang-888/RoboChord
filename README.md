@@ -20,17 +20,17 @@
   <a href="docs/validation.md">Validation</a>
 </p>
 
-**Same models. Same scene. Change one rule and the robot picks a different block.**
+**Design how your robot turns observations into actions.**
 
-The gripper has two targets queued when the goal changes. Should it finish the queue or replan? In [this offline experiment](docs/system210.md#change-one-decision-rule), flipping `interruptible` changes the next pick from indigo to mint. You can see the decision at tick 2 in the replay.
+RoboChord is an open-source Python framework for embodied AI research. Build an agent from three interchangeable components — **a model, a harness and a simulation environment**.
 
-RoboChord is a Python framework for building embodied agents in simulation. **You write the harness** that decides when to call a model, which proposal to trust and when to act on feedback. Bring your own models and environment, then compare decision loops on the same task.
+Your harness decides when to call a model, how to turn its output into robot commands and when to replan. Replay each decision and compare different designs on the same task.
 
 [Run on CPU without model weights](#quickstart) · [Connect models in a graph](docs/graphs.md) · [Write your own loop](#write-the-loop-in-python)
 
 ![Four model options feed a custom harness. Two policies propose blocks in order. The selector can request a new plan. A held block goes straight to the controller.](docs/media/architecture.png)
 
-*[Run this two-policy graph](#run-the-two-policy-design). Blue paths carry proposals, the dashed orange path requests a new plan, and teal shortcuts skip policy calls.*
+*Blue paths carry proposals, the dashed orange path requests a new plan, and teal shortcuts skip policy calls.*
 
 ## Quickstart
 
