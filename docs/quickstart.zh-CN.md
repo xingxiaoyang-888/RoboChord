@@ -39,6 +39,17 @@ python examples/hierarchy.py --out runs/team
 
 前两条命令检查并执行一份 YAML。最后一条运行规划器、执行器和验证器，每个角色都用本地规则。打开 `runs/team/seed-7.html`，选中一次决策，可以查看哪三次调用产生了哪两个动作。验证器拒绝时，执行器的整段候选动作都会被丢弃。详见[配置指南](workflows.md)。
 
+### 自己搭建 System 2/1/0
+
+```bash
+python examples/system210.py --out runs/priority
+robochord workflow configs/system210.yaml --out runs/system210
+```
+
+先打开 `runs/priority/interrupt.html` 和 `runs/priority/drain.html`，在时间轴中选择 **T2**。两次运行的模型、种子和任务相同。第一块积木放好后，System 2 把颜色优先级反转。设置 `interruptible=True` 时，System 1 丢弃剩下的两个目标并重新排序。关闭打断后，System 0 继续执行队列里的下一个目标。试着在[示例](../examples/system210.py)里把 `chunk=3` 改为 `chunk=1`，再观察两条轨迹。
+
+想接自己的组件，可以从[离线配置](../configs/system210.yaml)开始。`harness.system2.model` 指定规划器，顶层 `model` 指定策略，`harness.system0.controller` 指定控制器。去掉整个 `system2` 字段后，原始任务直接交给策略。更多组合方式见[设计说明](design.zh-CN.md#3-决策工作流)。
+
 ## 2. 把决定权留在 Harness 里
 
 打开 [custom_harness.py](../examples/custom_harness.py)。当夹爪为空时，Harness 请模型选积木。当夹爪已有积木时，它根据颜色直接执行放置。这样能在同一个工作流里组合推理和确定性规则。
@@ -53,6 +64,14 @@ python examples/custom_harness.py
 
 ```bash
 python -m pip install -e ".[sim]"
+robochord workflow configs/system210-reach.yaml --out runs/reach
+```
+
+打开 `runs/reach/seed-2.html`。在前五个控制步里，机械臂要到达的 XYZ 坐标保持不变，夹爪位置每步都在变化。对照 `System 1` 的目标和 `System 0` 的实际动作，就能看见反馈控制器如何逐步减小位移。这个例子用本地规则运行，无需模型权重和相机。
+
+也可以在其他任务里查看原生动作和相机画面。
+
+```bash
 python -m robochord inspect pick
 python -m robochord run reach
 python -m robochord run pick --seed 2 --chunk 4 --rgb --report runs/pick.html

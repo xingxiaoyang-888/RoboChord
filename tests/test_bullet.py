@@ -2,7 +2,17 @@
 
 import pytest
 
-from robochord import Action, Agent, Chunked, ContractError
+from robochord import (
+    Action,
+    Agent,
+    Chunked,
+    ContractError,
+    GoalPlanner,
+    ReachControl,
+    ReachPolicy,
+    System210,
+    SystemModels,
+)
 from robochord.envs.bullet import PandaReach
 from robochord.models import DemoPolicy
 
@@ -20,6 +30,26 @@ def test_two_clients_and_rendering():
             assert a.success and b.success
             assert a.initial.state == b.initial.state
             assert [s.observation.state for s in a.steps] == [s.observation.state for s in b.steps]
+
+
+def test_system210_panda_tracks_between_policy_updates():
+    models = SystemModels(policy=ReachPolicy(), planner=GoalPlanner())
+    harness = System210(ReachControl(gain=0.3), control_hz=10, policy_hz=5, planner_hz=2)
+    with Agent(models, harness, PandaReach()) as agent:
+        run = agent.run(PandaReach.task, seed=2)
+    assert run.success
+    assert [d.roles for d in run.decisions[:6]] == [
+        ("system2", "system1"),
+        (),
+        ("system1",),
+        (),
+        ("system1",),
+        ("system2",),
+    ]
+    first, held = (d.system for d in run.decisions[:2])
+    assert first.fresh and not held.fresh and first.target == held.target
+    assert run.steps[0].action != run.steps[1].action
+    assert run.steps[1].reward > run.steps[0].reward
 
 
 def test_direct_step_validation():

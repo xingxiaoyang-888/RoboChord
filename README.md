@@ -1,12 +1,12 @@
 # RoboChord
 
-**Connect a model to a robot simulation. Change how it makes decisions. Replay what happened.**
+**Build your own harness for embodied intelligence.**
 
 [![Checks](https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml/badge.svg)](https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-285e6c)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-MIT-177563)](LICENSE)
 
-[中文入门](docs/quickstart.zh-CN.md) · [Workflows](docs/workflows.md) · [LLM APIs](docs/providers.md) · [VLM](docs/vision.md) · [VLA](docs/vla.md) · [Harnesses](docs/adapters.md) · [Simulators](docs/simulation.md) · [Experiments](docs/experiments.md) · [Results](docs/validation.md)
+[中文入门](docs/quickstart.zh-CN.md) · [System 2/1/0](docs/system210.md) · [Workflows](docs/workflows.md) · [LLM APIs](docs/providers.md) · [VLM](docs/vision.md) · [VLA](docs/vla.md) · [Harnesses](docs/adapters.md) · [Simulators](docs/simulation.md) · [Experiments](docs/experiments.md) · [Validation](docs/validation.md)
 
 RoboChord is a simulation-only Python SDK for robot-use agents. A **model** proposes an answer. A **harness** decides when to ask, which tools to expose and how to turn the answer into actions. An **environment** defines the action space and supplies feedback. Write any of the three as a Python class and reuse the other two.
 
@@ -17,6 +17,32 @@ RoboChord is a simulation-only Python SDK for robot-use agents. A **model** prop
 
 Both clips are recorded MuJoCo observations from the offline examples. Playback is slowed for inspection.
 
+## Build a decision loop
+
+Where should a foundation model sit in a robot policy? Try it as a planner, use it to produce targets, or let a single adapter handle both. Keep the same simulator and inspect each decision in a local replay.
+
+[**System 2/1/0**](docs/system210.md) is one way to build a harness. You can replace each role independently.
+
+```mermaid
+flowchart LR
+    subgraph Models
+        M[LLM or VLM]
+        P[VLA or local policy]
+    end
+    subgraph Harness
+        S2[System 2 · Planning] -->|Subgoal| S1[System 1 · Policy]
+        S1 -->|Buffered targets| S0[System 0 · Control]
+    end
+    M -.-> S2
+    P -.-> S1
+    S0 -->|Action| E[Environment]
+    E -->|Observation| S0
+    E -->|Observation| S1
+    E -->|Observation| S2
+```
+
+System 2 is optional. System 1 can emit native actions or targets for a feedback controller. System 0 reads a new observation on every simulator step. For a different decision loop, implement `decide(turn, model)` or choose a [built-in harness](docs/workflows.md#choose-a-harness).
+
 ## First run
 
 In a fresh Python 3.10+ environment, run the symbolic sorting task. It needs no API key, GPU or simulator installation.
@@ -25,10 +51,12 @@ In a fresh Python 3.10+ environment, run the symbolic sorting task. It needs no 
 git clone https://github.com/xingxiaoyang-888/RoboChord.git
 cd RoboChord
 python -m pip install -e .
-robochord run tabletop --seed 7 --chunk 3 --report runs/sort.html
+python examples/system210.py --out runs/priority
 ```
 
-Open `runs/sort.html` locally. Click a decision in the timeline to see how a single model call becomes several actions. The built-in policy sorts three blocks in **six steps and two calls**. Remove `--chunk 3` to replan after every step.
+Open `runs/priority/interrupt.html` and `runs/priority/drain.html`. In both runs the planner changes priorities after sorting the first block. Select **tick 2**. With `interruptible=True` the policy replaces two buffered targets and picks mint next. With `False` it finishes the original sequence and picks indigo next. [The example](examples/system210.py) changes one flag.
+
+For a shorter loop, try this [chunked policy](src/robochord/harnesses.py). One model call can produce up to three native actions.
 
 ```python
 from robochord import Agent, Chunked
@@ -41,6 +69,15 @@ with Agent(model=DemoPolicy(), harness=Chunked(3), env=Tabletop()) as agent:
 print(episode.summary())
 episode.save("runs/sort.json")
 ```
+
+### Run three rates in MuJoCo
+
+```bash
+python -m pip install -e ".[sim]"
+robochord workflow configs/system210-reach.yaml --out runs/reach
+```
+
+Open `runs/reach/seed-2.html`. The [FetchReach recipe](configs/system210-reach.yaml) schedules planning at 2 Hz, absolute XYZ targets at 5 Hz and feedback at 25 Hz in simulation time. Follow one target across five observations and inspect how the control vector changes. The default planner passes through the task. [Swap in a vision planner and VLA](configs/system210-vla.yaml) using your own service and policy bindings.
 
 ## Compose an experiment
 
@@ -67,7 +104,7 @@ Open `runs/pick/seed-2.html`, or share `seed-2.mp4`. For a machine without OpenG
 | [HTTP services](docs/providers.md) | OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Gemini generateContent, Ollama chat | Five protocols, each tested with tools, text JSON and JPEG requests against local fixtures |
 | [Local vision](docs/vision.md) | Transformers image-text models that can rank named skills | Local checkpoint example for SmolVLM. The skill controller uses state |
 | [VLA policies](docs/vla.md) | OpenVLA, OpenPI (π₀ and π₀.₅), SmolVLA, GR00T, Octo | Five loaded-policy interfaces. SmolVLA base ran on CPU with synthetic input. Bring checkpoint-specific transforms |
-| [Harnesses](docs/workflows.md#choose-a-harness) | Stepwise, chunked, JSON, skills, hierarchical | Run [a planner, executor and verifier](examples/hierarchy.py) with a shared budget |
+| [Harnesses](docs/workflows.md#choose-a-harness) | System 2/1/0, stepwise, chunked, JSON, skills, hierarchical | [Switch buffer behavior](examples/system210.py) or [review a proposed action sequence](examples/hierarchy.py) |
 | [Physics](docs/backends.md) | MuJoCo, PyBullet, ManiSkill, Isaac Lab on Isaac Sim | See [runtime checks and limits](docs/validation.md). Isaac Lab is contract-tested only |
 
 Use `python examples/hierarchy.py --out runs/team` to inspect the call order of all three roles. The [remote VLA template](configs/remote-vla.yaml) shows where a language planner, a trained controller and an optional critic fit. The human choosing a checkpoint supplies its observation and action transforms.
@@ -77,7 +114,7 @@ Use `python examples/hierarchy.py --out runs/team` to inspect the call order of 
 | I want to… | Try this |
 | --- | --- |
 | Decide which steps need inference | [Let a model choose a block and a rule place it](examples/custom_harness.py) |
-| Run a real text model on CPU | [Rank skills with a 135M-parameter SmolLM2 checkpoint](docs/chat.md#run-a-small-checkpoint-on-cpu) |
+| Run a text model on CPU | [Rank skills with a 135M-parameter SmolLM2 checkpoint](docs/chat.md#run-a-small-checkpoint-on-cpu) |
 | Connect a chat or vision model | [Choose a protocol for native function calls or text JSON](docs/providers.md) |
 | Use an existing local policy | [Map its action chunks to a continuous control space](examples/policy_adapter.py) |
 | Switch robot tasks | [Inspect observations, controls and success criteria](docs/simulation.md) |
@@ -105,7 +142,7 @@ robochord replay runs/pair/case-02-seed-7.json --report runs/review.html
 
 Each case starts fresh. RoboChord checks that initial observations match before later cases call the model. The output directory contains `comparison.json` and one trace per case and seed. The first case is the baseline. Use a new directory for each comparison.
 
-On seeds 0–9, the offline Fetch pick controller reached the goal in 10/10 episodes with either schedule. Increasing the maximum chunk size from 1 to 4 reduced mean policy calls from 26.5 to 10.9. These are [small integration checks](docs/validation.md), and the controller has access to object positions.
+Use the decision timeline to find the first point where the workflows diverge. Check the observation each model received, the proposed actions and the next sensor reading. [Validation notes](docs/validation.md) describe the scope of each integration test.
 
 ## Extend the interface
 
@@ -121,7 +158,7 @@ class PlaceByColor:
         return model.propose(Request(turn))
 ```
 
-Use `PlaceByColor()` in place of `Chunked(3)` in the first script. This harness makes three calls and executes six actions. A model can also return a string, a vector or a custom object when paired with a harness that understands that reply. Only validated actions cross the simulator boundary.
+Use `PlaceByColor()` in place of `Chunked(3)` in the chunked Python example. This harness makes three calls and executes six actions. A model can also return a string, a vector or a custom object when paired with a harness that understands that reply. Only validated actions cross the simulator boundary.
 
 ## Project scope
 

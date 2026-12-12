@@ -1,4 +1,15 @@
-# Validation record · 0.3.0
+# Validation record
+
+## System 2/1/0 · 0.4.0
+
+| Path | Check | Scope |
+| --- | --- | --- |
+| [Priority change](../examples/system210.py) | Same seed and models, only `interruptible` changes. Tick 2 selects mint or indigo. | Symbolic sorting with deterministic local adapters |
+| [FetchReach](../configs/system210-reach.yaml) | At seed 2 the local run used 15 MuJoCo steps. Planning ran on ticks 0 and 13, and the policy updated on ticks 0, 5 and 10. | State feedback with a pass-through planner and gain 0.1 |
+| [Background planning](../tests/test_system210.py) | Block a planner on a thread event, advance the control loop and supersede a stale response. Check budget exhaustion and worker shutdown. | Controlled concurrency tests, no latency benchmark |
+| [Vision and action](../configs/system210-vla.yaml) | Check JPEG input, subgoal propagation and buffer invalidation in the [workflow tests](../tests/test_system_config.py). | Mock service and policy, no new checkpoint evaluation |
+
+## Reference runs · 0.3.0
 
 ## Integration coverage
 

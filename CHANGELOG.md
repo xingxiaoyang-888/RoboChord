@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 · Unreleased
+
+- Add [System 2/1/0](docs/system210.md) as an optional harness. Schedule subgoals and buffered targets at different rates. Switch between periodic, event-driven and hybrid replanning, with a synchronous or background planner.
+- Track absolute XYZ targets with feedback in FetchReach and PandaReach. Forward one-shot actions with `NativeControl` or register a custom controller.
+- Inspect each control tick, target, buffer and planning event in offline reports. The reader still accepts existing version 1 traces.
+- Compare [two interruption rules](examples/system210.py) on the same seed. Run offline and MuJoCo workflows or bind a vision planner and OpenPI through a template.
+
 ## 0.3.0 · 2026-12-12
 
 - Select [five service protocols](docs/providers.md) by name. Both native tools and text JSON can carry a JPEG.

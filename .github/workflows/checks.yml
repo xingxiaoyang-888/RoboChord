@@ -38,6 +38,9 @@ jobs:
           robochord --version
           robochord inspect tabletop
           robochord workflow configs/tabletop.yaml --out runs/workflow
+          robochord workflow configs/system210.yaml --out runs/loop
+          robochord workflow configs/system210-vla.yaml --check
+          python examples/system210.py --out runs/priority
           python examples/hierarchy.py --out runs/team
           robochord compare tabletop --seeds 2 7 --chunks 1 3 --out runs/sample
           robochord replay runs/sample/case-02-seed-7.json --report runs/preview.html
@@ -60,6 +63,7 @@ jobs:
       - run: python -m pip check
       - run: mypy src/robochord
       - run: python -m pytest -q
+      - run: robochord workflow configs/system210-reach.yaml --out runs/reach
       - run: python examples/validate_sim.py --seeds 2
       - name: Exercise a planner and real MuJoCo rendering on a virtual display
         run: xvfb-run -a robochord workflow configs/pick.yaml --out runs/pick

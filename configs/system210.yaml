@@ -1,0 +1,20 @@
+# No network or optional simulator required. Tabletop uses a logical clock.
+model: {provider: demo}
+harness:
+  type: system210
+  # Omit system2 to send the original task straight to the policy.
+  system2:
+    model: {provider: demo}
+    frequency: 2
+    replanning: periodic
+  system1: {frequency: 10, action_chunk: 3}
+  # The native controller consumes a fresh pick or place on every step.
+  system0: {controller: native, frequency: 10}
+  communication:
+    mode: synchronous
+    interruptible: true
+    action_buffer: true
+environment: {backend: tabletop}
+evaluation:
+  seeds: [2, 7]
+  max_steps: 6

@@ -15,6 +15,9 @@ robochord workflow configs/tabletop.yaml --out runs/sort
 | Configuration | Preparation | What to run |
 | --- | --- | --- |
 | [Sorting](../configs/tabletop.yaml) | Core | `robochord workflow configs/tabletop.yaml` |
+| [System 2/1/0](../configs/system210.yaml) | Core | `robochord workflow configs/system210.yaml --out runs/loop` |
+| [Feedback control](../configs/system210-reach.yaml) | `pip install -e ".[sim]"` | `robochord workflow configs/system210-reach.yaml --out runs/reach` |
+| [Vision planner and OpenPI](../configs/system210-vla.yaml) | Supply service and policy [bindings](system210.md#connect-a-vision-planner-and-openpi) | `robochord workflow configs/system210-vla.yaml --check` |
 | [Three roles](../configs/hierarchy.yaml) | Core and the three Python bindings in [hierarchy.py](../examples/hierarchy.py) | `python examples/hierarchy.py --out runs/team` |
 | [Five Fetch skills](../configs/pick.yaml) | `pip install -e ".[sim,video]"` and an OpenGL context | `robochord workflow configs/pick.yaml --out runs/pick` |
 | [Local VLM](../configs/vision.yaml) | [Vision environment](vision.md), local snapshot and OpenGL | `robochord workflow configs/vision.yaml --vision-dir /path/to/snapshot --out runs/vision` |
@@ -28,9 +31,10 @@ robochord workflow configs/tabletop.yaml --out runs/sort
 - `type: stepwise` requests a single structured action. `type: chunked` additionally requires a positive `chunk`. The last request shrinks to fit the remaining step budget.
 - `type: json` pairs with `mode: text` for an HTTP service or a local proposer returning JSON text. Native tools use `mode: tools`, the default.
 - `type: skills` exposes the five [Fetch skills](../src/robochord/pick.py) for `mujoco/pick`. Use `SkillHarness` in Python to define a new vocabulary.
+- `type: system210` schedules an optional `system2.model` planner, the top-level `model` as System 1 and a System 0 controller. You may put the policy under `harness.system1.model` instead. The scheduler can interrupt target buffers and overlap planning with feedback control. See [rates, events and controllers](system210.md).
 - `type: hierarchical` uses the top-level model as a planner. It calls `delegate(instruction)` once. The mandatory `executor` model gets that instruction as its task and proposes up to `chunk` native actions. An optional `verifier` sees the original task, current observation and proposed subtask and actions. It can approve the sequence or reject it before the first simulator step. `retries` limits replanning after explicit rejection and defaults to zero. Protocol and transport failures propagate immediately.
 
-All roles use the same episode call budget. A rejection can cost three calls with zero executed actions. On a retry the planner receives the rejected plan in the observation. Every accepted subtask appears as the decision's `skill`. The ordered `roles` list includes all calls, even those spent on rejected attempts. The recorded steps contain only executed actions. For new tasks the verifier should be validated independently.
+All roles use the same episode call budget. In hierarchical mode, a rejection can cost three calls with zero executed actions. On a retry the planner receives the rejected plan in the observation. Every accepted subtask appears as the decision's `skill`. The ordered `roles` list includes all calls, even those spent on rejected attempts. The recorded steps contain only executed actions. For new tasks the verifier should be validated independently.
 
 ## Select a model
 

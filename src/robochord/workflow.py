@@ -11,6 +11,7 @@ from typing import Any
 import yaml
 
 from .contracts import Environment, Harness, Model, State
+from .control import NativeControl, ReachControl, ReachPolicy
 from .envs import GymRobot, Tabletop
 from .envs.bridge import make_bridge
 from .envs.bullet import PandaReach
@@ -25,6 +26,7 @@ from .models.vla import VLA_FAMILIES, make_vla
 from .pick import PickPlanner, make_skills
 from .runtime import Agent
 from .skills import SkillHarness
+from .system210 import GoalPlanner, Schedule, System210, SystemModels
 from .validation import finite_json, positive
 
 BACKENDS = ("tabletop", "mujoco", "pybullet", "maniskill", "isaaclab")
@@ -47,13 +49,12 @@ class _Loader(yaml.SafeLoader):
 
 
 def load_workflow(path: str | Path) -> State:
-    """Load and validate a YAML or JSON document without starting any model or simulator."""
+    """Load validated YAML or JSON, normalizing System 1 to the top-level model."""
     try:
         data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=_Loader)
     except (yaml.YAMLError, RecursionError, TypeError) as exc:
         raise ValueError("Invalid workflow YAML") from exc
-    validate_workflow(data)
-    return data
+    return _validated(data)
 
 
 def _section(obj: Any, path: str, required: str, optional: str = "") -> None:
@@ -89,6 +90,12 @@ def _validate_model(spec: Any, role: str, env: State, kind: str) -> None:
     if not isinstance(spec, dict):
         raise ValueError(f"Expected a model specification for {role}")
     provider = _string(spec.get("provider"), role + ".provider")
+    if role == "harness.system2.model":
+        if provider == "demo":
+            _section(spec, role, "provider")
+            return
+        if provider not in (*PROVIDERS, "local"):
+            raise ValueError(f"Choose a demo, tool-calling or local model for {role}")
     if provider in PROVIDERS:
         _section(spec, role, "provider name base_url", "timeout mode")
         _http(spec, {})
@@ -138,9 +145,92 @@ def _seeds(ev: State) -> range | list[int]:
     return range(start, start + count)
 
 
+def _schedule(h: State) -> State:
+    s2, s1 = h.get("system2", {}), h["system1"]
+    return {
+        "control_hz": h["system0"]["frequency"],
+        "policy_hz": s1["frequency"],
+        "planner_hz": s2.get("frequency"),
+        "chunk": s1.get("action_chunk", 1),
+        "replanning": s2.get("replanning", "periodic"),
+        **h.get("communication", {}),
+    }
+
+
+def _validate_system(h: State, env: State, policy: State) -> None:
+    if "system2" in h:
+        s2 = h["system2"]
+        _section(s2, "harness.system2", "model frequency", "replanning")
+        positive(s2["frequency"], "harness.system2.frequency")
+        _validate_model(s2["model"], "harness.system2.model", env, "system210")
+    _section(
+        h.get("communication", {}), "harness.communication", "", "mode interruptible action_buffer"
+    )
+    s0 = h["system0"]
+    _section(s0, "harness.system0", "controller frequency", "gain name")
+    schedule = Schedule(**_schedule(h))
+    backend, task = env["backend"], env.get("task")
+    # Each S0 tick advances the simulator once. Other tasks have a logical clock
+    # (Humanoid-v5, for example, has a non-integral step rate).
+    if backend == "mujoco" and task in ("reach", "pick", "hand") and schedule.control_hz != 25:
+        raise ValueError(f"mujoco/{task} requires system0.frequency of 25 Hz")
+    if backend == "pybullet" and schedule.control_hz != 10:
+        raise ValueError("PandaReach-v0 requires system0.frequency of 10 Hz")
+    if s0["controller"] == "native":
+        _section(s0, "harness.system0", "controller frequency")
+        if schedule.policy_hz != schedule.control_hz:
+            raise ValueError(
+                "A native controller requires matching system1 and system0 frequencies"
+            )
+    elif s0["controller"] == "reach":
+        _section(s0, "harness.system0", "controller frequency", "gain")
+        if (backend, task) not in (("mujoco", "reach"), ("pybullet", "PandaReach-v0")):
+            raise ValueError(
+                "The reach controller requires mujoco/reach or pybullet/PandaReach-v0"
+            )
+        if policy["provider"] in ("vla", "zero"):
+            raise ValueError("The reach controller expects XYZ targets instead of native controls")
+        ReachControl(gain=s0.get("gain", 0.8))
+    elif s0["controller"] == "local":
+        _section(s0, "harness.system0", "controller frequency name")
+        _string(s0["name"], "harness.system0.name")
+    else:
+        raise ValueError("Choose a native, reach or local controller for harness.system0")
+
+
+def _canonical(config: State) -> State:
+    """Normalize the two System 2/1/0 aliases without rewriting the caller's input."""
+    _section(config, "workflow", "harness environment", "model evaluation task")
+    h = config["harness"]
+    if isinstance(h, dict) and "type" not in h and h.get("architecture") == "system210":
+        h = h.copy()
+        h["type"] = h.pop("architecture")
+        config = {**config, "harness": h}
+    if isinstance(h, dict) and h.get("type") == "system210":
+        _section(h, "harness", "type system1 system0", "system2 communication")
+        s1 = h["system1"]
+        _section(s1, "harness.system1", "frequency", "model action_chunk")
+        if "model" in s1:
+            if "model" in config:
+                raise ValueError("Specify model once, at the top level or in harness.system1")
+            s1 = s1.copy()
+            policy = s1.pop("model")
+            config = {**config, "harness": {**h, "system1": s1}, "model": policy}
+    else:
+        _section(h, "harness", "type", "chunk executor verifier retries")
+    if "model" not in config:
+        raise ValueError("workflow requires model")
+    return config
+
+
 def validate_workflow(config: State) -> None:
+    """Check all sections without loading any user factory or simulator."""
+    _validated(config)
+
+
+def _validated(config: State) -> State:
     finite_json(config)
-    _section(config, "workflow", "model harness environment", "evaluation task")
+    config = _canonical(config)
     if "task" in config:
         _string(config["task"], "task")
     env = config["environment"]
@@ -164,9 +254,11 @@ def validate_workflow(config: State) -> None:
     elif "device" in env:
         raise ValueError("Device selection is for maniskill and isaaclab")
     h = config["harness"]
-    _section(h, "harness", "type", "chunk executor verifier retries")
     kind = h["type"]
-    if kind == "hierarchical":
+    _validate_model(config["model"], "model", env, kind)
+    if kind == "system210":
+        _validate_system(h, env, config["model"])
+    elif kind == "hierarchical":
         _section(h, "harness", "type executor", "chunk verifier retries")
         _validate_model(h["executor"], "executor", env, kind)
         if "verifier" in h:
@@ -181,7 +273,6 @@ def validate_workflow(config: State) -> None:
             raise ValueError("The built-in skills require mujoco/pick")
     else:
         raise ValueError("Unknown harness type")
-    _validate_model(config["model"], "model", env, kind)
     ev = config.get("evaluation", {})
     _section(ev, "evaluation", "", "seed seeds episodes max_steps max_calls record_video")
     _seeds(ev)
@@ -192,6 +283,7 @@ def validate_workflow(config: State) -> None:
         ev.get("record_video") and not env.get("rgb")
     ):
         raise ValueError("record_video must be boolean and requires rgb when enabled")
+    return config
 
 
 def _environment(env: State) -> Environment:
@@ -212,7 +304,7 @@ def build_agent(
     keys: Mapping[str, str] | None = None,
 ) -> Agent[Any]:
     """The caller owns any external clients, weights and their resources."""
-    validate_workflow(config)
+    config = _validated(config)
     model, harness = _components(config, factories, keys)
     return Agent(model, harness, _environment(config["environment"]))
 
@@ -224,6 +316,11 @@ def _components(
 ) -> tuple[Model[Any], Harness[Any]]:
     h, env = config["harness"], config["environment"]
 
+    def bind(name: str) -> Any:
+        if not factories or name not in factories:
+            raise ValueError(f"Bind {name} using a trusted Python factory before running")
+        return factories[name]()
+
     def resolve(spec: State) -> Model[Any]:
         provider = spec["provider"]
         if provider in PROVIDERS:
@@ -233,15 +330,15 @@ def _components(
         if provider == "demo":
             if h["type"] == "skills":
                 return PickPlanner()
+            if h["type"] == "system210" and h["system0"]["controller"] == "reach":
+                return ReachPolicy()
             if env.get("task") == "hand":
                 from .models.hand import HandReachPolicy
 
                 return HandReachPolicy()
             return DemoPolicy()
         name = spec["name"]
-        if not factories or name not in factories:
-            raise ValueError(f"Bind {name} using a trusted Python factory before running")
-        loaded = factories[name]()
+        loaded = bind(name)
         if provider == "vla":
             if not isinstance(loaded, dict) or "policy" not in loaded:
                 raise ValueError("A VLA factory returns policy and its adapter keyword arguments")
@@ -252,7 +349,23 @@ def _components(
 
     model = resolve(config["model"])
     harness: Harness[Any]
-    if h["type"] == "hierarchical":
+    if h["type"] == "system210":
+        planner: Model[Any] | None = None
+        if "system2" in h:
+            spec = h["system2"]["model"]
+            planner = GoalPlanner() if spec["provider"] == "demo" else resolve(spec)
+        model = SystemModels(policy=model, planner=planner)
+        s0 = h["system0"]
+        if s0["controller"] == "local":
+            controller = bind(s0["name"])
+            if controller is None:
+                raise ValueError("Local controller factory must return a controller")
+        elif s0["controller"] == "reach":
+            controller = ReachControl(gain=s0.get("gain", 0.8))
+        else:
+            controller = NativeControl()
+        harness = System210(controller=controller, **_schedule(h))
+    elif h["type"] == "hierarchical":
         verifier = resolve(h["verifier"]) if "verifier" in h else None
         model = Team(model, resolve(h["executor"]), verifier)
         harness = Hierarchical(
@@ -277,7 +390,7 @@ def run_workflow(
     keys: Mapping[str, str] | None = None,
 ) -> list[State]:
     """Run one reset per seed. Reuse the simulator, rebuilding role adapters between seeds."""
-    validate_workflow(config)
+    config = _validated(config)
     ev = config.get("evaluation", {})
     root = Path(output) if output else None
     if ev.get("record_video"):

@@ -8,8 +8,10 @@ import math
 from pathlib import Path
 
 from .contracts import Action, ContractError, Observation, State, Transition
-from .episode import Decision, Episode, Step
+from .episode import Decision, Episode, Step, SystemTick
 from .validation import check_result, finite_json, observation, positive
+
+_ROLES = ("model", "planner", "executor", "verifier", "system2", "system1", "system0")
 
 
 def _obs(raw: State) -> Observation:
@@ -34,6 +36,30 @@ def _action(item: State) -> Action:
     return action
 
 
+def _system(item: State) -> SystemTick:
+    positive(item["tick"], "tick", allow_zero=True)
+    positive(item["frequency"], "frequency")
+    positive(item["buffered"], "buffered", allow_zero=True)
+    events = item["events"]
+    if (
+        not isinstance(item["goal"], str)
+        or type(item["fresh"]) is not bool
+        or not isinstance(events, list)
+        or any(not isinstance(event, str) or not event.strip() for event in events)
+    ):
+        raise ValueError("invalid system tick")
+    target = _action(item["target"]) if item["target"] is not None else None
+    return SystemTick(
+        item["tick"],
+        item["frequency"],
+        item["goal"],
+        target,
+        item["fresh"],
+        item["buffered"],
+        tuple(events),
+    )
+
+
 def _read(raw: State) -> Episode:
     if (
         not isinstance(raw, dict)
@@ -55,15 +81,23 @@ def _read(raw: State) -> Episode:
         positive(d["model_calls"], "calls", allow_zero=True)
         positive(d["proposed"], "proposed", allow_zero=True)
         skill = _action(d["skill"]) if d.get("skill") is not None else None
+        system = _system(d["system"]) if d.get("system") is not None else None
         roles = d.get("roles", [])
         if (
             not isinstance(roles, list)
             or (roles and len(roles) != d["model_calls"])
-            or any(role not in ("model", "planner", "executor", "verifier") for role in roles)
+            or any(role not in _ROLES for role in roles)
         ):
             raise ValueError("invalid model roles")
         decisions.append(
-            Decision(d["model_calls"], d["proposed"], _time(d["elapsed_ms"]), skill, tuple(roles))
+            Decision(
+                d["model_calls"],
+                d["proposed"],
+                _time(d["elapsed_ms"]),
+                skill,
+                tuple(roles),
+                system,
+            )
         )
     steps: list[Step] = []
     counts = [0] * len(decisions)
@@ -110,6 +144,10 @@ def _read(raw: State) -> Episode:
         raise ValueError("missing decisions")
     remaining = summary["max_steps"]
     for i, d in enumerate(decisions):
+        if d.system is not None and (
+            d.system.tick != summary["max_steps"] - remaining or d.proposed > 1
+        ):
+            raise ValueError("inconsistent control tick")
         if d.proposed > remaining or (not counts[i] and stop not in ("call_budget", "error")):
             raise ValueError("invalid action budget")
         remaining -= counts[i]

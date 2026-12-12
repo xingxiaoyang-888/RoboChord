@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from robochord import Action, Agent, Chunked, ContractError, Stepwise
+from robochord import Action, Agent, Chunked, ContractError, Stepwise, build_agent
 from robochord.envs import GymRobot
 from robochord.models import DemoPolicy, ZeroPolicy
 
@@ -28,6 +28,35 @@ def test_fetch(preset, harness):
             max(s.observation.state["block_xyz"][2] for s in run.steps)
             > run.initial.state["block_xyz"][2] + 0.05
         )
+
+
+@pytest.mark.parametrize(
+    "task,provider,width", [("hand", "demo", 20), ("pick", "demo", 4), ("humanoid", "zero", 17)]
+)
+def test_system210_native_controls(task, provider, width):
+    # The 25 Hz schedule is a logical clock for Humanoid-v5.
+    config = {
+        "environment": {"backend": "mujoco", "task": task},
+        "model": {"provider": provider},
+        "harness": {
+            "type": "system210",
+            "system2": {"model": {"provider": "demo"}, "frequency": 10},
+            "system1": {"frequency": 25},
+            "system0": {"controller": "native", "frequency": 25},
+        },
+    }
+    with build_agent(config) as agent:
+        run = agent.run(agent.env.task, seed=7, max_steps=4)
+    assert len(run.steps) == 4
+    assert [d.roles for d in run.decisions] == [
+        ("system2", "system1"),
+        ("system1",),
+        ("system1",),
+        ("system2", "system1"),
+    ]
+    for decision, step in zip(run.decisions, run.steps, strict=True):
+        assert decision.system.fresh and decision.system.target == step.action
+        assert len(step.action.arguments["values"]) == width
 
 
 def test_shadow_hand():

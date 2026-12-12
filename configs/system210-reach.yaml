@@ -1,0 +1,18 @@
+# FetchReach-v4 advances 40 ms per step. The policy supplies an absolute XYZ
+# goal every five steps. System 0 recomputes the displacement from each observation.
+harness:
+  type: system210
+  system2:
+    model: {provider: demo}
+    frequency: 2
+    replanning: periodic
+  system1:
+    model: {provider: demo}
+    frequency: 5
+    action_chunk: 1
+  # A gentle gain makes repeated policy updates and replanning visible in the trace.
+  system0: {controller: reach, frequency: 25, gain: 0.1}
+environment: {backend: mujoco, task: reach}
+evaluation:
+  seed: 2
+  max_steps: 50

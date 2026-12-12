@@ -1,0 +1,27 @@
+# Integration template. Replace the two planner placeholders with a trusted
+# Anthropic-compatible endpoint and a model that supports images and tool calls.
+# The planner receives simulator state, action history and a JPEG on each request.
+# Pass the API key via keys={"anthropic": key} in Python.
+task: Move the block to the target with the gripper.
+# Bind openpi to a factory returning policy, encode(request) and, when needed,
+# map_action(row, request) for Fetch's normalized [dx, dy, dz, grip] controls.
+model: {provider: vla, name: openpi}
+harness:
+  type: system210
+  system2:
+    model:
+      provider: anthropic
+      name: replace-with-model-id
+      base_url: https://planner.example.invalid/v1
+      mode: tools
+    frequency: 2
+    replanning: periodic
+  system1: {frequency: 25, action_chunk: 4}
+  system0: {controller: native, frequency: 25}
+  communication:
+    mode: synchronous
+    interruptible: true
+    action_buffer: true
+environment: {backend: mujoco, task: pick, rgb: true}
+# Up to 50 single-step policy replies plus four periodic planner requests.
+evaluation: {seed: 7, max_steps: 50, max_calls: 54}

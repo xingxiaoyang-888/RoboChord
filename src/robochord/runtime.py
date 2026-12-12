@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
+from functools import partial
 from time import perf_counter
 from typing import Generic
 
@@ -20,6 +21,7 @@ from .contracts import (
 from .episode import Decision, Episode, Step
 from .hierarchy import Hierarchical
 from .skills import SkillHarness
+from .system210 import System210
 from .validation import ActionSpace, check_result, observation, positive
 
 
@@ -35,13 +37,19 @@ class _MeteredModel(Generic[ReplyT]):
     roles: list[str] = field(default_factory=list)
 
     def propose(self, request: Request) -> ReplyT:
+        return self.reserve(request)()
+
+    def reserve(self, request: Request) -> Callable[[], ReplyT]:
+        """Charge the decision which issues a request, even when it runs in a worker."""
         if self.limit is not None and self.calls >= self.limit:
             raise _CallLimit
         self.calls += 1
         self.roles.append(
-            request.role if request.role in ("planner", "executor", "verifier") else "model"
+            request.role
+            if request.role in ("planner", "executor", "verifier", "system2", "system1", "system0")
+            else "model"
         )
-        return self.inner.propose(request)
+        return partial(self.inner.propose, request)
 
 
 def _label(component: object) -> str:
@@ -64,6 +72,8 @@ class Agent(Generic[ReplyT]):
         self.close()
 
     def close(self) -> None:
+        if isinstance(self.harness, System210):
+            self.harness.close()
         self.env.close()
 
     def run(
@@ -141,6 +151,9 @@ class Agent(Generic[ReplyT]):
                             (perf_counter() - start) * 1000,
                             skill,
                             tuple(meter.roles[before:]),
+                            self.harness.last_tick
+                            if isinstance(self.harness, System210)
+                            else None,
                         )
                     )
 
@@ -175,4 +188,7 @@ class Agent(Generic[ReplyT]):
             # Third-party exception messages can contain URLs, credentials or raw replies.
             finish("error", f"{type(exc).__name__} during {stage}")
             raise
+        finally:
+            if isinstance(self.harness, System210):
+                self.harness.close()
         return finish("budget")

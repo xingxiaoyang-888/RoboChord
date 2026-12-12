@@ -24,12 +24,26 @@ class Step:
 
 
 @dataclass(frozen=True)
+class SystemTick:
+    """One scheduled control tick, including any partial work before a stop."""
+
+    tick: int
+    frequency: int
+    goal: str
+    target: Action | None
+    fresh: bool
+    buffered: int
+    events: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Decision:
     model_calls: int
     proposed: int
     elapsed_ms: float
     skill: Action | None = None
     roles: tuple[str, ...] = ()
+    system: SystemTick | None = None
 
 
 @dataclass(frozen=True)
@@ -87,11 +101,20 @@ class Episode:
                 result["jpeg"] = base64.b64encode(obs.image).decode("ascii")
             return result
 
+        def encode_decision(d: Decision) -> State:
+            result = asdict(d)
+            result["roles"] = list(d.roles)
+            if d.system is None:
+                del result["system"]
+            else:
+                result["system"]["events"] = list(d.system.events)
+            return result
+
         return {
             "schema_version": 1,
             "summary": self.summary(),
             "initial": encode(self.initial),
-            "decisions": [{**asdict(d), "roles": list(d.roles)} for d in self.decisions],
+            "decisions": [encode_decision(d) for d in self.decisions],
             "steps": [
                 {**asdict(step), "observation": encode(step.observation)} for step in self.steps
             ],

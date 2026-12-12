@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-kzK/SQ13w9UiS1Ze8tRESdf2gk3AtWTwUeXwszykNzE='; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-b605aIITMoeSEOnc8yybFEGPlQCtG5+hv+cVq+aENqw='; style-src 'unsafe-inline'">
 <title>RoboChord · Episode replay</title>
 <style>
 :root {
@@ -108,7 +108,22 @@ pre {white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono)}
 #actions button {width: 100%; padding: 9px 6px; display: grid; grid-template-columns: 3em 1fr auto; gap: 8px; align-items: center; text-align: left; font-size: 13px; border-radius: 6px; overflow-wrap: anywhere}
 #actions button:hover, #actions button[aria-current=true] {background: var(--light); color: var(--teal)}
 #decision-note {font-size: 13px; line-height: 1.5; color: var(--sub); margin: 8px 0}
+.s2 {--accent: #6657b4}
+.s1 {--accent: #b85b18}
+.s0 {--accent: #00796d}
+.layers {display: grid; gap: 7px; font-size: 13px; overflow-wrap: anywhere}
+.layers div {display: grid; grid-template-columns: 6em 1fr; align-items: baseline; padding-left: 8px; border-left: 3px solid var(--accent)}
+.layers dt {font-weight: 650; color: var(--accent)}
+.layers dd {min-width: 0}
+.layers small {display: block}
+#target-args {display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12px/1.6 var(--mono)}
+#clock {font: 12px/1.5 var(--mono); color: var(--sub); margin-bottom: 9px}
+#tick-details {background: #f2f6f7; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; overflow-wrap: anywhere}
+#tick-details pre {max-height: 135px; overflow: auto; margin-block: 6px}
+#events, #roles {font: 12px/1.5 var(--mono); margin-bottom: 8px; overflow-wrap: anywhere}
 .timeline {grid-area: timeline; padding: 12px 17px}
+#schedule {display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--sub); margin-top: 6px}
+#schedule span::before {content: ""; display: inline-block; height: 5px; width: 14px; vertical-align: 2px; background: var(--accent); border-radius: 2px; margin-right: 5px}
 #selection {font-size: 13px; color: var(--sub); text-align: right}
 #bands {display: flex; overflow-x: auto; gap: 3px; margin: 9px 0 11px; scrollbar-width: thin}
 .band {min-width: 11px; padding: 0; height: 26px; border-radius: 4px; font: 12px var(--mono); background: #e1e9ed; color: #3f535b; container-type: inline-size; flex-basis: 0}
@@ -118,6 +133,9 @@ pre {white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono)}
 .band.failed[aria-current=true], .band.failed:hover {background: #a13c35; color: white}
 .band:focus-visible {outline-offset: -3px}
 .band span {display: none}
+.band.scheduled {height: 39px; display: grid; grid-template-rows: 5px 5px 5px 1fr; gap: 2px; align-items: center; padding: 2px}
+.band i {height: 5px; background: var(--accent,#fff8); border-radius: 2px}
+.band[aria-current=true] i {outline: 1px solid #ffffff80}
 @container (min-width: 32px) {.band span {display: inline}}
 .controls {gap: 7px}
 .controls button, select {padding: 0 10px; border: 1px solid var(--line); height: 34px; border-radius: 7px; display: grid; place-items: center; font-size: 13px}
@@ -130,6 +148,11 @@ pre {white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono)}
 #position {text-align: center; min-width: 64px; white-space: nowrap}
 footer {padding: 12px 1px; flex-wrap: wrap; font-size: 12px; color: var(--sub)}
 kbd {font: 12px var(--mono); color: #2b4850}
+.layout:has(#schedule:not([hidden])) #overview {gap: 8px; padding-block: 12px}
+.layout:has(#schedule:not([hidden])) #plot {height: clamp(48px,7svh,90px)}
+@media(min-width: 996px) {
+  .layout:has(#schedule:not([hidden])) {grid-template-rows: clamp(320px, calc(100svh - 365px), 630px) auto}
+}
 @media(max-width: 995px) {
   .summary {grid-template-columns: 1fr; gap: 12px; padding: 13px 0}
   .stats div:first-child {border: 0; padding-left: 0}
@@ -141,8 +164,10 @@ kbd {font: 12px var(--mono); color: #2b4850}
   :root {--gap: 10px}
   .wrap {width: calc(100% - 24px)}
   .layout {grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(266px,74vw,410px) auto 345px; grid-template-areas: "view" "timeline" "details"}
+  .layout:has(#schedule:not([hidden])) {grid-template-rows: clamp(266px,74vw,410px) auto 480px}
   .timeline {padding: 10px 12px}
   .timeline .spread {align-items: flex-start; flex-direction: column; gap: 2px}
+  #schedule {gap: 3px 9px; font-size: 11px}
   .stats div {padding: 0 8px}
   .stats dt, .meta, #selection {font-size: 11px}
   .stats dd {font-size: 17px}
@@ -213,6 +238,11 @@ kbd {font: 12px var(--mono); color: #2b4850}
         <h2>Decision timeline</h2>
         <div id="selection"></div>
       </div>
+      <div id="schedule" hidden>
+        <span class="s2" id="s2-count"></span>
+        <span class="s1" id="s1-count"></span>
+        <span class="s0" id="s0-count"></span>
+      </div>
       <div id="bands" role="group" aria-label="Jump to a decision"></div>
       <div class="controls flex">
         <button id="play"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="symbol" d="M3 1 15 8 3 15Z"/></svg><span id="play-text">Play</span></button>
@@ -243,6 +273,14 @@ kbd {font: 12px var(--mono); color: #2b4850}
         <small id="where"></small>
       </div>
       <div id="overview" class="pane" tabindex="0">
+        <div id="systems" hidden>
+          <p id="clock"></p>
+          <dl class="layers">
+            <div class="s2"><dt>System 2</dt><dd id="goal"></dd></div>
+            <div class="s1"><dt>System 1</dt><dd><strong id="target"></strong><code id="target-args"></code><small id="buffer"></small></dd></div>
+            <div class="s0"><dt>System 0</dt><dd id="control"></dd></div>
+          </dl>
+        </div>
         <div><h2 id="action"></h2><p id="metrics"></p></div>
         <dl id="initial">
           <div><dt>First action</dt><dd id="first"></dd></div>
@@ -263,6 +301,15 @@ kbd {font: 12px var(--mono); color: #2b4850}
         </div>
       </div>
       <div id="decision" class="pane" tabindex="0" hidden>
+        <div id="tick-details" hidden>
+          <h2 id="tick-clock"></h2>
+          <small>System 2 goal</small>
+          <p id="tick-goal"></p>
+          <small id="tick-buffer"></small>
+          <pre id="tick-target" tabindex="0"></pre>
+          <small>Events in order</small>
+          <p id="events"></p>
+        </div>
         <div id="skill" hidden>
           <small>Requested skill</small>
           <h2 id="skill-name"></h2>
@@ -278,7 +325,7 @@ kbd {font: 12px var(--mono); color: #2b4850}
           <div><dt>Executed / proposed</dt><dd id="length"></dd></div>
           <div><dt>Decision time</dt><dd id="elapsed"></dd></div>
         </dl>
-        <h2>Executed actions</h2>
+        <h2 id="executed">Executed actions</h2>
         <p id="decision-note"></p>
         <div id="actions"></div>
       </div>
@@ -425,18 +472,68 @@ for (const tab of tabs) tab.onclick = () => selectPane(tab.getAttribute("aria-co
 const groups = decisions.map(() => []);
 steps.forEach((step, index) => groups[step.decision].push(index + 1));
 const terminalGroup = groups.at(-1)?.length === 0 ? groups.length - 1 : -1;
+const hasSchedule = decisions.some(d => d.system);
+if (hasSchedule) {
+  by("schedule").hidden = false;
+  const calls = role => decisions.reduce((total, d) =>
+    total + (d.roles || []).filter(r => r === role).length, 0);
+  text("s2-count", "System 2 calls · " + calls("system2"));
+  text("s1-count", "System 1 calls · " + calls("system1"));
+  text("s0-count", "System 0 steps · " + steps.filter(step => decisions[step.decision].system).length);
+}
+function clock(tick) {
+  return "Tick " + tick.tick + " · Simulation clock " + fmt(tick.tick / tick.frequency) + " s @ " + tick.frequency + " Hz";
+}
+function drawSystems(index, frame) {
+  const preview = index < 0;
+  const i = preview ? 0 : index;
+  const tick = decisions[i]?.system;
+  by("systems").hidden = !tick;
+  by("tick-details").hidden = !tick || preview;
+  by("action").hidden = Boolean(tick);
+  text("executed", tick && !preview ? "System 0 · Executed actions" : "Executed actions");
+  if (!tick) return;
+  const goal = tick.goal || "No goal yet";
+  const status = (tick.target ? (tick.fresh ? "Updated" : "Held") : "No target") +
+    " · " + tick.buffered + " buffered";
+  const step = groups[i].length ? steps[(preview ? groups[i][0] : frame) - 1] : null;
+  const args = tick.target?.arguments;
+  const compact = args && Object.keys(args).length ? JSON.stringify(args, (_, v) =>
+    typeof v === "number" ? +v.toFixed(5) : v) : "";
+  text("clock", (preview ? "Preview · " : "") + clock(tick));
+  text("goal", goal);
+  text("target", tick.target?.name ?? "—");
+  text("target-args", compact);
+  by("target-args").title = compact;
+  text("buffer", status);
+  text("control", step?.action.name ?? "No action executed");
+  text("tick-clock", clock(tick));
+  text("tick-goal", goal);
+  text("tick-buffer", "System 1 target · " + status);
+  text("tick-target", tick.target ? pretty(tick.target) : "—");
+  text("events", tick.events.join(" → ") || "None");
+}
 function groupDescription(index) {
   const frames = groups[index], d = decisions[index];
   const range = frames.length > 1 ? "Steps " + frames[0] + "–" + frames.at(-1) :
     frames.length ? "Step " + frames[0] : "No action executed";
-  return ["D" + (index + 1), range, d.model_calls + (d.model_calls === 1 ? " call" : " calls"), ms(d.elapsed_ms)].join("   ·   ");
+  const label = d.system ? "Tick " + d.system.tick : "D" + (index + 1);
+  return [label, range, d.model_calls + (d.model_calls === 1 ? " call" : " calls"), ms(d.elapsed_ms)].join("   ·   ");
 }
 const bands = groups.map((group, index) => {
-  const button = node("button", null, group.length ? "band" : "band failed");
+  const d = decisions[index];
+  const button = node("button", null, "band" + (group.length ? "" : " failed") + (hasSchedule ? " scheduled" : ""));
   button.style.flexGrow = group.length || 1;
   button.title = groupDescription(index);
+  if (hasSchedule) {
+    const roles = d.roles || [];
+    button.append(node("i", null, roles.includes("system2") ? "s2" : ""),
+      node("i", null, roles.includes("system1") ? "s1" : ""),
+      node("i", null, d.system && group.length ? "s0" : ""));
+    if (d.system) button.title += "\n" + [...roles, ...d.system.events].join(" → ");
+  }
   button.setAttribute("aria-label", button.title);
-  button.append(node("span", "D" + (index + 1)));
+  button.append(node("span", d.system ? "T" + d.system.tick : "D" + (index + 1)));
   button.onclick = () => jumpTo(index);
   by("bands").append(button);
   return button;
@@ -460,6 +557,7 @@ function markDecision(index) {
 }
 function drawDecision(index, frame) {
   const d = decisions[index], group = groups[index] || [];
+  drawSystems(index, frame);
   by("skill").hidden = !d?.skill;
   if (d?.skill) {
     text("skill-name", d.skill.name);
