@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-285e6c)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-MIT-177563)](LICENSE)
 
-[中文入门](docs/quickstart.zh-CN.md) · [Models](docs/chat.md) · [Harnesses](docs/adapters.md) · [Simulators](docs/simulation.md) · [Experiments](docs/experiments.md) · [Results](docs/validation.md)
+[中文入门](docs/quickstart.zh-CN.md) · [Workflows](docs/workflows.md) · [LLM APIs](docs/providers.md) · [VLM](docs/vision.md) · [VLA](docs/vla.md) · [Harnesses](docs/adapters.md) · [Simulators](docs/simulation.md) · [Experiments](docs/experiments.md) · [Results](docs/validation.md)
 
 RoboChord is a simulation-only Python SDK for robot-use agents. A **model** proposes an answer. A **harness** decides when to ask, which tools to expose and how to turn the answer into actions. An **environment** defines the action space and supplies feedback. Write any of the three as a Python class and reuse the other two.
 
@@ -42,13 +42,43 @@ print(episode.summary())
 episode.save("runs/sort.json")
 ```
 
+## Compose an experiment
+
+Choose the model, decision loop and simulator in one [workflow](docs/workflows.md). With a local reference planner, this [Fetch recipe](configs/pick.yaml) records the camera, the selected skills and every control step.
+
+```yaml
+model: {provider: demo}
+harness: {type: skills}
+environment: {backend: mujoco, task: pick, rgb: true}
+evaluation: {seed: 2, max_steps: 50, max_calls: 20, record_video: true}
+```
+
+```bash
+python -m pip install -e ".[sim,video]"
+robochord workflow configs/pick.yaml --out runs/pick
+```
+
+Open `runs/pick/seed-2.html`, or share `seed-2.mp4`. For a machine without OpenGL use `robochord workflow configs/tabletop.yaml`. To check configuration only, pass `--check`.
+
+### What can I connect?
+
+| Layer | Interfaces | Evidence |
+| --- | --- | --- |
+| [HTTP services](docs/providers.md) | OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Gemini generateContent, Ollama chat | Five protocols, each tested with tools, text JSON and JPEG requests against local fixtures |
+| [Local vision](docs/vision.md) | Transformers image-text models that can rank named skills | Local checkpoint example for SmolVLM. The skill controller uses state |
+| [VLA policies](docs/vla.md) | OpenVLA, OpenPI (π₀ and π₀.₅), SmolVLA, GR00T, Octo | Five loaded-policy interfaces. SmolVLA base ran on CPU with synthetic input. Bring checkpoint-specific transforms |
+| [Harnesses](docs/workflows.md#choose-a-harness) | Stepwise, chunked, JSON, skills, hierarchical | Run [a planner, executor and verifier](examples/hierarchy.py) with a shared budget |
+| [Physics](docs/backends.md) | MuJoCo, PyBullet, ManiSkill, Isaac Lab on Isaac Sim | See [runtime checks and limits](docs/validation.md). Isaac Lab is contract-tested only |
+
+Use `python examples/hierarchy.py --out runs/team` to inspect the call order of all three roles. The [remote VLA template](configs/remote-vla.yaml) shows where a language planner, a trained controller and an optional critic fit. The human choosing a checkpoint supplies its observation and action transforms.
+
 ## Choose a starting point
 
 | I want to… | Try this |
 | --- | --- |
 | Decide which steps need inference | [Let a model choose a block and a rule place it](examples/custom_harness.py) |
 | Run a real text model on CPU | [Rank skills with a 135M-parameter SmolLM2 checkpoint](docs/chat.md#run-a-small-checkpoint-on-cpu) |
-| Connect a chat or vision model | [Use native function calls or text with JSON](docs/chat.md#connect-a-service) |
+| Connect a chat or vision model | [Choose a protocol for native function calls or text JSON](docs/providers.md) |
 | Use an existing local policy | [Map its action chunks to a continuous control space](examples/policy_adapter.py) |
 | Switch robot tasks | [Inspect observations, controls and success criteria](docs/simulation.md) |
 | Compare workflows on matched seeds | [Create an experiment in Python or the CLI](docs/experiments.md) |
@@ -64,7 +94,7 @@ robochord run hand --seed 7 --rgb --report runs/hand.html
 
 The [Fetch planner](examples/pick_skills.py) chooses among `align`, `lower`, `grasp`, `lift` and `carry`. `SkillHarness` shows those five tools to the planner, validates each choice and expands it into native actions. The replay shows both levels. Use the default state-based planner offline or provide a compatible chat endpoint.
 
-The physics presets are `reach`, `pick`, `hand` and `humanoid`. The humanoid demo checks the 17-dimensional action interface with zero commands. It does not demonstrate walking. Omit `--rgb` without an OpenGL context. RGB mode adds a camera image to the numerical observation.
+The MuJoCo presets are `reach`, `pick`, `hand` and `humanoid`. The humanoid demo checks the 17-dimensional action interface with zero commands. It does not demonstrate walking. Omit `--rgb` without an OpenGL context. RGB mode adds a camera image to the numerical observation.
 
 ## Compare and replay
 

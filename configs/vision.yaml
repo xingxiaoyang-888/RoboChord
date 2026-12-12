@@ -1,0 +1,5 @@
+# Pass --vision-dir pointing to a trusted local image-text checkpoint.
+model: {provider: vision, name: visual-picker}
+harness: {type: skills}
+environment: {backend: mujoco, task: pick, rgb: true}
+evaluation: {seed: 2, max_steps: 8, max_calls: 1}

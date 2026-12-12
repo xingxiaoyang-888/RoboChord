@@ -66,13 +66,13 @@ def _pick(request: Request) -> list[Action]:
 
 
 class DemoPolicy:
-    """Sort symbolic blocks or control the two Fetch presets with simple rules."""
+    """Sort symbolic blocks or control Fetch and Panda presets with simple rules."""
 
     def propose(self, request: Request) -> list[Action]:
         state = request.turn.observation.state
         if "blocks" in state:
             return _sort(request)
-        if state.get("environment") == "FetchReach-v4":
+        if state.get("environment") in ("FetchReach-v4", "PandaReach-v0"):
             return _walk_to(state["gripper_xyz"], state["desired_goal"], 0.0, request.max_actions)
         if state.get("environment") == "FetchPickAndPlace-v4":
             return _pick(request)

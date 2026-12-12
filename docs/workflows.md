@@ -1,0 +1,84 @@
+# Run or edit a workflow
+
+A workflow is a YAML or JSON mapping of `model`, `harness`, `environment` and optional `task` and `evaluation`. The SDK reads data only. No YAML field imports code or resolves environment variables. Start with the [offline sorting file](../configs/tabletop.yaml).
+
+```bash
+python -m pip install -e .
+robochord workflow configs/tabletop.yaml --check
+robochord workflow configs/tabletop.yaml --out runs/sort
+```
+
+`--check` validates structure, budgets and known component combinations without opening the simulator, loading weights or making network requests. It cannot check the installed SDK, external model features, checkpoint transforms or task availability. Each run uses a new or empty output directory. Skip `--out` for summaries on the console.
+
+## Recipes
+
+| Configuration | Preparation | What to run |
+| --- | --- | --- |
+| [Sorting](../configs/tabletop.yaml) | Core | `robochord workflow configs/tabletop.yaml` |
+| [Three roles](../configs/hierarchy.yaml) | Core and the three Python bindings in [hierarchy.py](../examples/hierarchy.py) | `python examples/hierarchy.py --out runs/team` |
+| [Five Fetch skills](../configs/pick.yaml) | `pip install -e ".[sim,video]"` and an OpenGL context | `robochord workflow configs/pick.yaml --out runs/pick` |
+| [Local VLM](../configs/vision.yaml) | [Vision environment](vision.md), local snapshot and OpenGL | `robochord workflow configs/vision.yaml --vision-dir /path/to/snapshot --out runs/vision` |
+| [Panda reach](../configs/pybullet.yaml) | `pip install -e ".[bullet]"` on Linux | `robochord workflow configs/pybullet.yaml --out runs/panda` |
+| [ManiSkill](../configs/maniskill.yaml) | [Dedicated PyTorch environment](backends.md#maniskill-3) | `robochord workflow configs/maniskill.yaml --out runs/cube` |
+| [Isaac Lab](../configs/isaaclab.yaml) | [Isaac Sim with Isaac Lab](backends.md#isaac-lab-on-isaac-sim) | `python -m robochord workflow configs/isaaclab.yaml --out runs/franka` |
+| [VLM, VLA and verifier](../configs/remote-vla.yaml) | Supply service IDs, endpoints and a trained policy with transforms | Validate with `robochord workflow configs/remote-vla.yaml --check`, then bind the executor in Python |
+
+## Choose a harness
+
+- `type: stepwise` requests a single structured action. `type: chunked` additionally requires a positive `chunk`. The last request shrinks to fit the remaining step budget.
+- `type: json` pairs with `mode: text` for an HTTP service or a local proposer returning JSON text. Native tools use `mode: tools`, the default.
+- `type: skills` exposes the five [Fetch skills](../src/robochord/pick.py) for `mujoco/pick`. Use `SkillHarness` in Python to define a new vocabulary.
+- `type: hierarchical` uses the top-level model as a planner. It calls `delegate(instruction)` once. The mandatory `executor` model gets that instruction as its task and proposes up to `chunk` native actions. An optional `verifier` sees the original task, current observation and proposed subtask and actions. It can approve the sequence or reject it before the first simulator step. `retries` limits replanning after explicit rejection and defaults to zero. Protocol and transport failures propagate immediately.
+
+All roles use the same episode call budget. A rejection can cost three calls with zero executed actions. On a retry the planner receives the rejected plan in the observation. Every accepted subtask appears as the decision's `skill`. The ordered `roles` list includes all calls, even those spent on rejected attempts. The recorded steps contain only executed actions. For new tasks the verifier should be validated independently.
+
+## Select a model
+
+Use `provider: demo` for a reference controller and `provider: zero` for a continuous interface check. For [remote models](providers.md), use one of the five protocol names with `name`, `base_url` and optionally `timeout` and `mode`. An example with a local function-calling service follows.
+
+```yaml
+model:
+  provider: ollama
+  name: replace-with-installed-model
+  base_url: http://127.0.0.1:11434/api
+harness: {type: stepwise}
+environment: {backend: tabletop}
+evaluation: {max_calls: 8, max_steps: 8}
+```
+
+Review every service address before running someone else's workflow. The service receives the current observation including an enabled camera. An external verifier also receives candidate actions. The workflow CLI sends no key by default. With `--auth` it looks up `ROBOCHORD_<PROVIDER>_API_KEY`, such as `ROBOCHORD_ANTHROPIC_API_KEY`. Every role with that provider uses the same key. The single-episode `run` command retains its original `ROBOCHORD_API_KEY` convention. Never embed credentials in workflow files.
+
+## Bind Python models
+
+A `local` factory returns a model with `propose(request)`. A `vla` factory returns arguments for [make_vla](vla.md), including an upstream policy. Use explicit keys and trusted factories. In the following function the user supplies loaded objects, including the checkpoint-specific transform from its native action representation to Fetch controls.
+
+```python
+from robochord import load_workflow, run_workflow
+
+
+def run_with_openvla(policy, processor, dataset, to_fetch, model_id, critic_id, key):
+    config = load_workflow("configs/remote-vla.yaml")
+    config["model"]["name"] = model_id
+    config["harness"]["verifier"]["name"] = critic_id
+    return run_workflow(
+        config,
+        factories={
+            "openvla": lambda: {
+                "policy": policy,
+                "processor": processor,
+                "unnorm_key": dataset,
+                "map_action": to_fetch,
+            }
+        },
+        keys={"anthropic": key},
+        output="runs/remote-vla",
+    )
+```
+
+This is an integration template. Validate each controller's action units, camera assumptions and task compatibility first. An API name or model ID alone cannot define those transforms. Use `build_agent(config, factories=..., keys=...)` for a single agent in a custom experiment.
+
+## Evaluate and inspect
+
+Use `seeds: [2, 7]` or `seed: 2` with `episodes: 6` for consecutive seeds. The runner resets the same simulator, rebinds role adapters from the factories and starts a fresh history on each seed. Factories can share read-only weights. Reset any external mutable state yourself. The defaults are seed 0, one episode, 50 steps and no independent call cap. Set `max_calls` explicitly for paid models. The top-level `task` changes the model's instruction. The simulator goal is determined by `environment.task`.
+
+Each seed can produce a JSON recording and an offline HTML report. With `rgb: true`, both include the camera images. `record_video: true` also writes an MP4 at 8 fps for visual inspection, including the initial frame. The playback speed does not represent the control frequency. A failure after initialization saves the executed prefix and stops the experiment. A completed experiment writes `summary.json` with package versions and per-episode summaries. For matched comparisons between independent agents see [experiments](experiments.md).

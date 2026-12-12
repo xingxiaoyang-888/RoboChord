@@ -29,6 +29,16 @@ python examples/compare.py
 
 `examples/compare.py` 还会反转选取顺序。你可以把里面的 `ReverseOrder` 换成自己的模型适配器。
 
+### 用同一份配置运行和复现
+
+```bash
+robochord workflow configs/tabletop.yaml --check
+robochord workflow configs/tabletop.yaml --out runs/sort-pair
+python examples/hierarchy.py --out runs/team
+```
+
+前两条命令检查并执行一份 YAML。最后一条运行规划器、执行器和验证器，每个角色都用本地规则。打开 `runs/team/seed-7.html`，选中一次决策，可以查看哪三次调用产生了哪两个动作。验证器拒绝时，执行器的整段候选动作都会被丢弃。详见[配置指南](workflows.md)。
+
 ## 2. 把决定权留在 Harness 里
 
 打开 [custom_harness.py](../examples/custom_harness.py)。当夹爪为空时，Harness 请模型选积木。当夹爪已有积木时，它根据颜色直接执行放置。这样能在同一个工作流里组合推理和确定性规则。
@@ -63,7 +73,15 @@ python examples/pick_skills.py --seed 2 --rgb --trace runs/skills.json --report 
 
 在回放里选中 `grasp` 或 `carry`，查看一次高层选择对应哪些底层控制向量。这个例子用离线规划器在五种技能里做选择。你可以只替换 [PickPlanner](../examples/pick_skills.py)，保留同一套技能和仿真任务。
 
+### 更换仿真器
+
+[PyBullet](../configs/pybullet.yaml) 运行 Franka Panda 的末端到达任务。[ManiSkill](../configs/maniskill.yaml) 用 CPU 和零动作检查单环境接口。[Isaac Lab](../configs/isaaclab.yaml) 需要已安装的 Isaac Sim 和 Isaac Lab，目前只做过接口测试。各自的依赖建议安装在独立 Python 环境中，详见[后端指南](backends.md)。
+
 ## 4. 接入真正的模型
+
+- **语言服务**。在 `run --model chat` 或 `run --model text` 后使用 `--provider` 选择 `openai`、`responses`、`anthropic`、`gemini` 或 `ollama`。模型名、地址和协议须匹配。[五种协议的示例地址](providers.md#choose-a-protocol)。
+- **视觉规划**。可以让 [VisionPlanner](vision.md) 根据一张真实相机帧从技能中做选择。底层技能仍使用状态计算控制向量。
+- **连续控制**。[五类 VLA 接口](vla.md) 分别对接 OpenVLA、OpenPI、SmolVLA、GR00T、Octo，具体的相机、坐标系和动作单位由权重决定。
 
 没有在线服务时，可以用 [CPU 示例](chat.md#run-a-small-checkpoint-on-cpu) 在本地运行 SmolLM2-135M。它对剩余的候选颜色打分，`SkillHarness` 将选择展开成抓取和放置。这个任务只检验接口能否协作，所有可选颜色都是合法选择。
 
@@ -74,9 +92,9 @@ python -m pip install -e ".[chat]"
 python -m robochord run tabletop --model text --base-url http://localhost:8000/v1 --chat-model my-model --steps 8 --max-calls 8 --timeout 30
 ```
 
-将地址和模型名称换成你已经部署的服务。需要密钥时通过环境变量 `ROBOCHORD_API_KEY` 提供。支持原生函数调用的模型可以把 `text` 换成 `chat`。给兼容多模态的服务传图，需额外安装仿真依赖并选择物理环境，加上 `--rgb`。调用会把任务、状态、近期动作及启用的相机图像发往该地址。
+将地址和模型名称换成你已经部署的服务。单次 `run` 命令需要密钥时通过环境变量 `ROBOCHORD_API_KEY` 提供。支持原生函数调用的模型可以把 `text` 换成 `chat`。给兼容多模态的服务传图，需额外安装仿真依赖并选择物理环境，加上 `--rgb`。调用会把任务、状态、近期动作及启用的相机图像发往该地址。
 
-如果已有本地 VLA，参考 [policy_adapter.py](../examples/policy_adapter.py)。替换 `reach` 函数，做好观测预处理、动作反归一化和维度映射，返回环境使用的原生动作。示例中的函数只演示接口，没有加载训练权重。
+若只需要普通向量策略模板，参考 [policy_adapter.py](../examples/policy_adapter.py)。替换 `reach` 函数，做好观测预处理、动作反归一化和维度映射，返回环境使用的原生动作。示例中的函数只演示接口，没有加载训练权重。
 
 ## 5. 做一次可复现的对照
 

@@ -29,6 +29,7 @@ class Decision:
     proposed: int
     elapsed_ms: float
     skill: Action | None = None
+    roles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -90,7 +91,7 @@ class Episode:
             "schema_version": 1,
             "summary": self.summary(),
             "initial": encode(self.initial),
-            "decisions": [asdict(d) for d in self.decisions],
+            "decisions": [{**asdict(d), "roles": list(d.roles)} for d in self.decisions],
             "steps": [
                 {**asdict(step), "observation": encode(step.observation)} for step in self.steps
             ],

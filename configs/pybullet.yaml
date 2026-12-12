@@ -1,0 +1,4 @@
+model: {provider: demo}
+harness: {type: chunked, chunk: 3}
+environment: {backend: pybullet, task: PandaReach-v0, rgb: true}
+evaluation: {seeds: [2, 7], max_steps: 30}

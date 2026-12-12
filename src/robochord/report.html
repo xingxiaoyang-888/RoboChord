@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-f1QW35/e3RaPpjcQKTYNCPmLgy/yioeQss8J342YjPs='; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-kzK/SQ13w9UiS1Ze8tRESdf2gk3AtWTwUeXwszykNzE='; style-src 'unsafe-inline'">
 <title>RoboChord · Episode replay</title>
 <style>
 :root {
@@ -268,6 +268,10 @@ kbd {font: 12px var(--mono); color: #2b4850}
           <h2 id="skill-name"></h2>
           <pre id="skill-arguments" tabindex="0"></pre>
         </div>
+        <div id="role-trace" hidden>
+          <small>Call order</small>
+          <p id="roles"></p>
+        </div>
         <dl id="decision-meta">
           <div><dt>Decision</dt><dd id="index"></dd></div>
           <div><dt>Model calls</dt><dd id="used"></dd></div>
@@ -462,6 +466,9 @@ function drawDecision(index, frame) {
     text("skill-arguments", pretty(d.skill.arguments ?? {}));
   }
   text("index", d ? (index + 1) + " / " + decisions.length : "Reset");
+  const roles = Array.isArray(d?.roles) ? d.roles : [];
+  by("role-trace").hidden = !roles.some(role => role !== "model");
+  text("roles", roles.join(" → "));
   text("used", d ? d.model_calls : "—");
   text("length", d ? group.length + " / " + d.proposed : "—");
   text("elapsed", d ? ms(d.elapsed_ms) : "—");

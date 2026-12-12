@@ -1,0 +1,7 @@
+model: {provider: demo}
+harness: {type: chunked, chunk: 3}
+environment: {backend: tabletop}
+evaluation:
+  seeds: [2, 7]
+  max_steps: 6
+  max_calls: 2

@@ -1,0 +1,10 @@
+# Use examples/hierarchy.py to bind the three local roles.
+model: {provider: local, name: planner}
+harness:
+  type: hierarchical
+  chunk: 2
+  executor: {provider: local, name: sorter}
+  verifier: {provider: local, name: checker}
+  retries: 1
+environment: {backend: tabletop}
+evaluation: {seed: 7, max_steps: 6, max_calls: 12}

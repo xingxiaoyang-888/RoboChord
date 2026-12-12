@@ -64,6 +64,7 @@ class Request:
     turn: Turn
     max_actions: int = 1
     instruction: str = ""
+    role: str = "model"
 
 
 class Model(Protocol[Reply_co]):

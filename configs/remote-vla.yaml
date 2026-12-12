@@ -1,0 +1,14 @@
+# Template. Bind a loaded OpenVLA policy and task-specific transforms from Python.
+task: Move the block to the target with the gripper.
+model:
+  provider: anthropic
+  name: replace-with-model-id
+  base_url: https://api.anthropic.com/v1
+harness:
+  type: hierarchical
+  chunk: 1
+  executor: {provider: vla, name: openvla}
+  verifier: {provider: ollama, name: replace-with-model-id, base_url: http://127.0.0.1:11434/api}
+  retries: 1
+environment: {backend: mujoco, task: pick, rgb: true}
+evaluation: {seed: 7, max_steps: 50, max_calls: 120, record_video: true}

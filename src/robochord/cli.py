@@ -7,7 +7,7 @@ import json
 import os
 import sys
 from dataclasses import asdict
-from functools import partial
+from functools import cache, partial
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -15,7 +15,9 @@ from typing import Any
 from . import Agent, Chunked, Episode, Harness, JsonHarness, Model, Stepwise, compare
 from .envs import GymRobot, Tabletop
 from .envs.robotics import PRESETS
-from .models import ChatModel, DemoPolicy, TextChatModel, ZeroPolicy
+from .models import DemoPolicy, ZeroPolicy
+from .models.providers import PROVIDERS, make_chat
+from .workflow import load_workflow, run_workflow
 
 
 def _positive(text: str) -> int:
@@ -43,6 +45,9 @@ def _common(parser: argparse.ArgumentParser) -> None:
         choices=["demo", "zero", "chat", "text"],
         help="Offline demo by default, zero for humanoid. Chat uses native tools. Text uses JSON.",
     )
+    parser.add_argument(
+        "--provider", choices=PROVIDERS, help="HTTP protocol for chat/text (default openai)"
+    )
     parser.add_argument("--chat-model", help="Model ID served by the chat endpoint")
     parser.add_argument("--base-url", help="Chat API prefix, typically ending in /v1")
     parser.add_argument("--timeout", type=float, help="Chat HTTP timeout in seconds (default 45)")
@@ -66,6 +71,22 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="robochord", description=__doc__)
     parser.add_argument("--version", action="version", version="%(prog)s " + version("robochord"))
     commands = parser.add_subparsers(dest="command", required=True)
+    workflow = commands.add_parser("workflow", help="Validate or run a YAML experiment")
+    workflow.add_argument("config", type=Path)
+    workflow.add_argument(
+        "--check", action="store_true", help="Check structure without loading models or backends"
+    )
+    workflow.add_argument(
+        "--out", type=Path, help="Empty directory for reports, trace files and summary"
+    )
+    workflow.add_argument(
+        "--vision-dir", type=Path, help="Trusted local Transformers checkpoint for provider vision"
+    )
+    workflow.add_argument(
+        "--auth",
+        action="store_true",
+        help="Use ROBOCHORD_<PROVIDER>_API_KEY with endpoints in this trusted file",
+    )
     run = commands.add_parser("run", help="Run one episode and print the summary as JSON")
     _common(run)
     run.add_argument("--chunk", type=_positive, default=1, help="Replan every N actions at most")
@@ -115,10 +136,11 @@ def _agent(args: argparse.Namespace, size: int) -> Agent[Any]:
             raise ValueError("Chat endpoints require --base-url and --chat-model")
         if args.model == "text" and size != 1:
             raise ValueError("The text harness requests one action at a time")
-        endpoint = ChatModel if args.model == "chat" else TextChatModel
-        model = endpoint(
+        model = make_chat(
+            args.provider or "openai",
             args.chat_model,
             base_url=args.base_url,
+            mode="tools" if args.model == "chat" else "text",
             timeout=45 if args.timeout is None else args.timeout,
             api_key=os.environ.get("ROBOCHORD_API_KEY"),
         )
@@ -207,6 +229,34 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "workflow":
+            config = load_workflow(args.config)
+            if args.check:
+                _print_json(
+                    {
+                        "valid": True,
+                        "backend": config["environment"]["backend"],
+                        "harness": config["harness"]["type"],
+                    }
+                )
+                return 0
+            keys = {}
+            if args.auth:
+                for provider in PROVIDERS:
+                    key = os.environ.get("ROBOCHORD_" + provider.upper() + "_API_KEY")
+                    if key:
+                        keys[provider] = key
+            bindings = {}
+            if args.vision_dir:
+                from .models.vision import VisionPlanner
+
+                if config["model"]["provider"] != "vision":
+                    raise ValueError("--vision-dir requires provider vision")
+                bindings[config["model"]["name"]] = cache(
+                    partial(VisionPlanner.from_local, args.vision_dir)
+                )
+            _print_json(run_workflow(config, output=args.out, keys=keys, factories=bindings))
+            return 0
         if args.command == "inspect":
             env = _env(args.env)
             try:
@@ -237,7 +287,7 @@ def main(argv: list[str] | None = None) -> int:
 
         args.model = args.model or ("zero" if args.env == "humanoid" else "demo")
         if args.model not in ("text", "chat") and any(
-            v is not None for v in (args.base_url, args.chat_model, args.timeout)
+            v is not None for v in (args.base_url, args.chat_model, args.timeout, args.provider)
         ):
             raise ValueError("Endpoint options require --model chat or --model text")
         if args.env == "tabletop" and args.rgb:

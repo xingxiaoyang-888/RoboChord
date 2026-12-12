@@ -1,4 +1,6 @@
-# Connect a language model
+# Local text and Chat Completions
+
+For OpenAI Responses, Anthropic Messages, Gemini, Ollama and a protocol comparison, see [HTTP providers](providers.md).
 
 Choose a path that matches your model and where it runs.
 

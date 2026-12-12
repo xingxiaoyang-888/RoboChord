@@ -1,4 +1,5 @@
 recursive-include docs *.md *.json
 recursive-include docs/media *.gif
 recursive-include examples *.py
+recursive-include configs *.yaml
 include CHANGELOG.md CONTRIBUTING.md

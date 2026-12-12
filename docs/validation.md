@@ -1,8 +1,28 @@
-# Validation record · 0.2.0
+# Validation record · 0.3.0
+
+## Integration coverage
+
+The rows below distinguish a protocol fixture, inference with a checkpoint and execution in a real physics simulator. A completed rollout can still fail its task.
+
+| Path | What ran | Limit |
+| --- | --- | --- |
+| HTTP services | [Five protocols](providers.md) across two response modes against real local HTTP servers, including JPEG payloads | No paid or hosted endpoint was called |
+| [Hierarchy](../examples/hierarchy.py) | Three local roles, nine calls, six actions, successful sorting on seed 7 | Deterministic rule models. Tests separately cover rejection, retry and interruption by the shared budget |
+| [SmolVLM](vision.md) | One choice from three skills with a live MuJoCo frame. Seed 2 selected `grasp` and executed three controls | Closed before alignment. With all five skills in `configs/vision.yaml` the same frame yielded `carry` and four controls. Neither one-call episode reached the goal |
+| [SmolVLA](vla.md) | Loaded the base weights with LeRobot. One CPU inference returned 50 finite 6D actions | Three zero-image tensors and a zero state. No simulator command was sent |
+| Other VLA families | OpenVLA, OpenPI, GR00T and Octo method contracts tested with fixtures. The OpenPI-style reference fixture also drove FetchReach | No weights from these four families were evaluated |
+| MuJoCo | The pick workflow on seed 2 executed 25 steps from 10 skills with RGB, MP4 and report generation | State feedback for all five skills |
+| [PyBullet](backends.md#cpu-pybullet) | Linux x86-64 PandaReach with camera and `Chunked(3)`. [10/10 seeds reached the goal](panda-results.json), mean 5.3 steps | CPU reference controller, only a reach task |
+| [ManiSkill](backends.md#maniskill-3) | A dedicated Linux CI job installs ManiSkill and steps PickCube with zero actions | Interface check only. See the job result in [CI](https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml) |
+| [Isaac Lab](backends.md#isaac-lab-on-isaac-sim) | SDK fixtures covering launch order, state, actions, auto-reset and shutdown, plus tensor conversion using CPU PyTorch | No Isaac Sim installation or working NVIDIA runtime available for a physics test |
+
+To reproduce the Panda sweep on Linux, install `.[bullet]`, set `evaluation.seeds` in [pybullet.yaml](../configs/pybullet.yaml) to `[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]` and run `robochord workflow configs/pybullet.yaml --out runs/panda`. Review `summary.json` and each seed's report. See [workflows](workflows.md) for the remaining recipes.
+
+## MuJoCo reference sweep · 0.2.0
 
 The following are offline integration checks. They exercise the SDK with deterministic state-based policies. They do not measure a foundation model's ability to follow instructions.
 
-## Reproduce
+### Reproduce the sweep
 
 ```bash
 python -m pip install -e ".[sim,chat,dev]"
@@ -29,9 +49,9 @@ The [per-seed results](validation.json) cover 60 simulator episodes on Windows x
 
 - On seeds 2 and 7, all four presets produced matching state, actions, rewards and stops with the camera on and off. The camera adds JPEG frames. The comparison excludes images and wall-clock timings.
 - `python examples/pick_skills.py --seed 2 --rgb` reached the Fetch goal with 10 skill selections and 25 executed actions. This example uses a rule-based planner with access to the block and gripper positions.
-- The [local text example](chat.md#run-a-small-checkpoint-on-cpu) used a real SmolLM2 checkpoint to rank available choices in the symbolic task. Its three model calls used six forward passes. The HTTP integration tests use local fixtures. No hosted inference service or trained VLA was evaluated.
+- The [local text example](chat.md#run-a-small-checkpoint-on-cpu) used a real SmolLM2 checkpoint to rank available choices in the symbolic task. Its three model calls used six forward passes. The HTTP integration tests use local fixtures. That earlier sweep used no hosted inference service or trained VLA.
 
-## Inspect the limits
+### Inspect the limits
 
 - FetchPickAndPlace ends on proximity to the goal. A held object can pass. The test checks lifting in a specific scene, with no claim of release stability.
 - HandReach seeds 3 and 5 reach the goal in one step. Seed 8 reaches the environment time limit at 50 steps. Inspect both a successful and an unsuccessful episode with the commands below.
@@ -45,6 +65,6 @@ robochord run hand --seed 8 --rgb --report runs/hand-8.html
 robochord run pick --seed 2 --chunk 4 --rgb --report runs/pick.html
 ```
 
-## Dependencies
+### Dependencies
 
 The reference stack uses Gymnasium 1.4.0, Gymnasium Robotics 1.4.2, MuJoCo 3.3.7 and NumPy 2.2.6. The simulation extra pins the first three. On the Linux validation host, MuJoCo 3.17.0 with the same Gymnasium packages failed a joint-type comparison while constructing Fetch and HandReach environments. Switching to 3.3.7 resolved the eight failing tests. Re-run both platforms before changing this pin.

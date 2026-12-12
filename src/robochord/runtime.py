@@ -18,6 +18,7 @@ from .contracts import (
     Turn,
 )
 from .episode import Decision, Episode, Step
+from .hierarchy import Hierarchical
 from .skills import SkillHarness
 from .validation import ActionSpace, check_result, observation, positive
 
@@ -31,11 +32,15 @@ class _MeteredModel(Generic[ReplyT]):
     inner: Model[ReplyT]
     limit: int | None
     calls: int = 0
+    roles: list[str] = field(default_factory=list)
 
     def propose(self, request: Request) -> ReplyT:
         if self.limit is not None and self.calls >= self.limit:
             raise _CallLimit
         self.calls += 1
+        self.roles.append(
+            request.role if request.role in ("planner", "executor", "verifier") else "model"
+        )
         return self.inner.propose(request)
 
 
@@ -126,12 +131,16 @@ class Agent(Generic[ReplyT]):
                 finally:
                     skill = (
                         deepcopy(self.harness.last_skill)
-                        if isinstance(self.harness, SkillHarness)
+                        if isinstance(self.harness, (SkillHarness, Hierarchical))
                         else None
                     )
                     decisions.append(
                         Decision(
-                            meter.calls - before, proposed, (perf_counter() - start) * 1000, skill
+                            meter.calls - before,
+                            proposed,
+                            (perf_counter() - start) * 1000,
+                            skill,
+                            tuple(meter.roles[before:]),
                         )
                     )
 

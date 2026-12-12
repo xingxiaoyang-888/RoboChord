@@ -19,7 +19,20 @@ from .validation import positive
 
 def _versions() -> State:
     result = {}
-    for package in ("robochord", "gymnasium", "gymnasium-robotics", "mujoco", "numpy", "httpx"):
+    for package in (
+        "robochord",
+        "gymnasium",
+        "gymnasium-robotics",
+        "mujoco",
+        "numpy",
+        "httpx",
+        "pybullet",
+        "mani-skill",
+        "isaaclab",
+        "torch",
+        "transformers",
+        "lerobot",
+    ):
         try:
             result[package] = version(package)
         except PackageNotFoundError:

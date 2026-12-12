@@ -55,7 +55,16 @@ def _read(raw: State) -> Episode:
         positive(d["model_calls"], "calls", allow_zero=True)
         positive(d["proposed"], "proposed", allow_zero=True)
         skill = _action(d["skill"]) if d.get("skill") is not None else None
-        decisions.append(Decision(d["model_calls"], d["proposed"], _time(d["elapsed_ms"]), skill))
+        roles = d.get("roles", [])
+        if (
+            not isinstance(roles, list)
+            or (roles and len(roles) != d["model_calls"])
+            or any(role not in ("model", "planner", "executor", "verifier") for role in roles)
+        ):
+            raise ValueError("invalid model roles")
+        decisions.append(
+            Decision(d["model_calls"], d["proposed"], _time(d["elapsed_ms"]), skill, tuple(roles))
+        )
     steps: list[Step] = []
     counts = [0] * len(decisions)
     end = None

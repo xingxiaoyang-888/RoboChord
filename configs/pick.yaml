@@ -1,0 +1,8 @@
+model: {provider: demo}
+harness: {type: skills}
+environment: {backend: mujoco, task: pick, rgb: true}
+evaluation:
+  seed: 2
+  max_steps: 50
+  max_calls: 20
+  record_video: true

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 · 2026-12-12
+
+- Select [five service protocols](docs/providers.md) by name. Both native tools and text JSON can carry a JPEG.
+- Run [YAML workflows](docs/workflows.md) across seeds, with optional MP4 recordings. Compose a planner, an executor and an optional verifier. Rejected actions never reach the simulator.
+- Bind five [VLA families](docs/vla.md) or use [local vision](docs/vision.md) to choose skills. Checkpoints and upstream SDKs stay in the user's environment.
+- Add [PyBullet, ManiSkill and Isaac Lab](docs/backends.md) interfaces. Isaac Lab requires an existing Isaac Sim environment.
+- The core now depends on PyYAML. Existing 0.2 commands remain available. Version 1 traces support an optional ordered list of model roles in each decision.
+
 ## 0.2.0 · 2026-12-12
 
 ### Model and harness workflows

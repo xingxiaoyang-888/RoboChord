@@ -1,0 +1,5 @@
+# Run with Isaac Lab's Python interpreter after installing Isaac Sim and Isaac Lab.
+model: {provider: zero}
+harness: {type: stepwise}
+environment: {backend: isaaclab, task: Isaac-Reach-Franka-v0, device: cuda:0}
+evaluation: {seed: 7, max_steps: 3}

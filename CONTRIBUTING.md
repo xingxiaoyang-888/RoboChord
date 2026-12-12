@@ -18,3 +18,5 @@ For an SDK-only change, install `.[dev,chat]` and run `python -m pytest -q --ign
 Keep optional dependencies out of the core import path. Do not commit API keys, local endpoints with credentials, recorded private data, simulator binaries or model checkpoints. For a change to trace semantics, document the format version and test both serialization and report generation.
 
 Please include a fixed seed and the smallest relevant command in bug reports. For unexpected physical behavior, include the simulator ID and dependency versions. For extension design, see the [adapter guide](docs/adapters.md).
+
+For each new backend, provider or model family, add a small interface test with no credentials. Record any live verification separately in [validation](docs/validation.md), including the versions, inputs, control mapping and goal criterion. Put workflow recipes in `configs/`. The base SDK must be able to run `robochord workflow path/to/recipe.yaml --check` without optional physics or ML dependencies.
