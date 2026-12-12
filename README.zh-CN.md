@@ -3,22 +3,33 @@
 <p align="center"><strong>搭建你自己的具身智能体</strong></p>
 
 <p align="center">
+  <a href="https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml"><img alt="Checks" src="https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml/badge.svg"></a>
+  <a href="pyproject.toml"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-34526a"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-445044"></a>
+</p>
+
+<p align="center">
   <a href="README.md">English</a> ·
-  <a href="docs/quickstart.zh-CN.md">中文入门</a> ·
-  <a href="docs/design.zh-CN.md">设计思路</a> ·
-  <a href="examples">实验示例</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#架构">架构</a> ·
+  <a href="#搭建你的智能体"><strong>搭建你的智能体</strong></a> ·
+  <a href="#模型库">模型库</a> ·
+  <a href="#仿真环境">仿真环境</a> ·
+  <a href="#实验示例">实验示例</a> ·
   <a href="docs/validation.md">验证记录</a>
 </p>
 
-**基础模型在机器人策略里应该负责哪一步？** 它可以规划子任务，预测几个候选动作的后果，也可以直接输出动作。夹爪已经拿到积木时，还要再问一次模型吗？
+**哪些决定应该交给基础模型？** 它可以为机器人选定下一个目标，提出一段动作，也可以检查另一个策略的提案。夹爪已经拿到积木时，决定往哪里放，可能只需要一行 Python。
 
-RoboChord 是一个面向机器人仿真的 Python 框架。你可以在自己的项目里搭建智能体，固定任务和模型，只改变决策方式，再从回放中找出两次行为开始分岔的那一步。
+RoboChord 是一个面向仿真的具身智能研究框架。选好 **Model**，写一段 **Harness** 决定何时调用它，再接入仿真环境 **Environment**。你可以在自己的项目里替换这三个组件，逐步回放每次决策如何变成动作，无需修改 SDK 源码。
 
-![积木分拣实验回放，展示环境状态、决策图与逐步时间轴](docs/media/replay.png)
+[![一种可选架构。规划器读取记忆，两个策略各自提出候选动作。选择器可以要求重新规划，也可以把结果交给控制器执行。环境返回下一次观测。](docs/media/architecture.png)](#搭建你的智能体)
 
-## 从一个可以改动的实验开始
+*图中的选择器可以在机器人行动前驳回两个提案。你可以[跑一遍这张决策图](#实验示例)，试试 [System 2/1/0](docs/system210.md)，也可以[自己写整个决策循环](#搭建你的智能体)。*
 
-准备好 Python 3.10 或更高版本和 Git。安装后，入门实验可以在 CPU 上离线运行，无需 API 密钥、模型权重或物理仿真器。
+## 快速开始
+
+准备好 Python 3.10 或更高版本和 Git，从 `main` 分支安装。入门实验可以在 CPU 上离线运行，无需 API 密钥、模型权重或物理仿真器。
 
 ```bash
 python -m pip install "git+https://github.com/xingxiaoyang-888/RoboChord.git@main"
@@ -27,33 +38,61 @@ cd my-agent
 python agent.py
 ```
 
-打开 `runs/first/seed-7.html`，在时间轴上选择前两次决策。
+打开 `runs/first/seed-7.html`。在 **D1**，模型选出颜色，夹爪拿起珊瑚色积木。在 **D2**，Harness 读取夹爪实际拿到的颜色，直接放入同色格子，跳过一次模型调用。
 
-| 决策 | 经过的节点 | 夹爪做了什么 |
+**如果抓取前就决定好怎么放，会发生什么？** 在 [`agent.py`](src/robochord/starter/agent.py) 的 `pick()` 里只改一行。
+
+```diff
+-    return [Action("pick", {"block": color})]
++    return [Action("pick", {"block": color}), Action("place", {"bin": color})]
+```
+
+运行 `python agent.py --out runs/paired`，对照两份回放的时间轴。
+
+| 回放 | 第一次决策 | Harness 何时再次读取反馈 | 决策次数 | 模型调用次数 |
+| --- | --- | --- | ---: | ---: |
+| `runs/first/seed-7.html` | 抓取 | 抓取后 | 6 | 3 |
+| `runs/paired/seed-7.html` | 抓取并放置 | 放置后 | 3 | 3 |
+
+两次实验都执行了六步。只有第一种写法能根据实际抓取结果调整放置动作。如果还想改变抓取顺序，把 `ChooseColor.propose` 中的 `min` 改成 `max`，再运行 `python agent.py --out runs/reverse`。
+
+<details>
+<summary>查看第一次实验的离线回放</summary>
+
+![回放中可见夹爪拿起的积木、inspect → choose → pick 节点路径和下方六次决策](docs/media/replay.png)
+
+点击时间轴上的任意决策，查看节点路径、模型调用顺序与动作参数。用左右方向键逐步查看，按住 `Shift` 再按方向键切换决策，按 `F` 放大画面。**Export JSON** 会一并导出已记录的相机画面，分享前请先检查内容。
+
+</details>
+
+## 架构
+
+[`Agent(model, harness, env)`](src/robochord/runtime.py) 将三个 [Python 接口](src/robochord/contracts.py) 连在一起。自己的类实现对应方法即可，无需继承框架的基类。
+
+| 组件 | 接口 | 你决定什么 |
 | --- | --- | --- |
-| D1 | `inspect → choose → pick` | 夹爪为空，模型选出颜色，程序把颜色转成抓取动作 |
-| D2 | `inspect → release` | 夹爪已有积木，程序读取颜色，直接放进同色格子 |
+| **Model** | `propose(request) → T` | 模型返回什么。只要 Harness 知道怎样使用，返回值可以是颜色、文本、预测状态或动作序列。 |
+| **Harness** | `decide(turn, model) → Sequence[Action]` | 每个模型能看到什么、这一步是否需要模型、多个提案有分歧时听谁的，以及一次执行几个动作。 |
+| **Environment** | `tools`、`reset`、`step`、`close` | 机器人能观察到什么、可以做什么、环境怎样变化，以及任务何时结束。 |
 
-把 `agent.py` 中 `ChooseColor.propose` 的 `min` 改成 `max`，运行 `python agent.py --out runs/reverse`。对照两份回放，第一块积木从珊瑚色变成了薄荷色。两次实验都用了 6 步、调用了 3 次模型。只看汇总数字，会错过这次策略变化。
+运行器负责校验动作、限制仿真步数和模型调用次数，并记录轨迹。通过 Harness 收到的模型接口发出请求，运行器才能将调用计入预算。
 
-要改变决策流程，编辑 [`workflow.yaml`](src/robochord/starter/workflow.yaml) 里的节点和连线。要换模型、写自己的节点或加入评价指标，在 [`agent.py`](src/robochord/starter/agent.py) 里实现并注册它们。
+## 搭建你的智能体
 
-## 六个可以独立改变的设计选择
+先选一个你想改变的设计，其余实验条件可以保持不变。
 
-一次实验通过三个核心接口串起来。**Model** 接收请求，给出建议。**Harness** 决定何时请求模型、如何把建议转成动作。**Environment** 执行动作，返回新的观测。研究者可以沿着这条闭环改变六个方面的设计。
+| 设计选择 | 你想研究的问题 | 从哪里动手 |
+| --- | --- | --- |
+| **模型** | 能否让视觉模型做规划，VLA 提出动作？ | [接入视觉规划器和策略](docs/system210.md#connect-a-vision-planner-and-openpi)，或[按名字调用多个模型](docs/graphs.md)。 |
+| **架构** | 两个策略能否共用同一个目标，提案都不合适时重新规划？ | [连接决策节点](docs/graphs.md#express-your-own-control-flow-in-python)，用 `scratch` 暂存本轮候选，用 `memory` 跨步记住目标。 |
+| **Harness** | 新目标出现时，要不要打断排队中的动作？ | [改变中断条件](examples/system210.py)，或[接管整个决策循环](docs/graphs.md#replace-the-whole-harness)。 |
+| **机器人形态** | 同一个到达目标的策略能否同时适配 Fetch 和 Panda？ | [用 Embodiment 转换观测和指令](docs/embodiment.md)，让策略使用统一的动作定义。 |
+| **仿真器** | 如果目标只在第一帧可见，智能体会怎么做？ | [用 Python 自定义环境](examples/lab.py)，编写动力学、观测和终止规则。 |
+| **评价方式** | 平均每次模型调用，机器人移动了多远？ | [编写指标函数](docs/evaluation.md)，直接分析保存的轨迹，无需重跑仿真。 |
 
-| 你想研究什么 | 可以怎么改 |
-| --- | --- |
-| 模型 | 用 [ModelRouter](docs/graphs.md) 给多个模型命名，同一轮决策里既能取文本，也能取动作序列 |
-| 架构 | 在 [决策图](configs/graph.yaml) 中连接节点，按观测分支、循环重试，用记忆保存跨步骤信息 |
-| Harness | 实现 [`decide(turn, model)`](docs/adapters.md)，自己决定何时推理、何时执行、多久读取一次反馈 |
-| 机器人形态 | 用 [Embodiment](docs/embodiment.md) 转换传感器读数和动作，让同一策略控制 Fetch 与 Panda |
-| 仿真器 | 注册[自己的环境](examples/lab.py)，定义动力学、任务、奖励和终止条件 |
-| 评价方式 | 写一个接收 `Episode` 的[指标函数](docs/evaluation.md)，直接给历史轨迹重新打分 |
+### 用 Python 写一个 Harness
 
-## 固定模型，只换 Harness
-
-下面的代码可以独立运行。三种方案使用同一个分拣任务、同一个初始种子和同一套规则策略。
+下面让模型负责选积木，Harness 负责放置。代码可以独立运行，用同一个规则策略、分拣任务和随机种子，对照两种内置 Harness 和自己的实现。
 
 ```python
 from robochord import Action, Agent, Chunked, Request, Stepwise
@@ -70,53 +109,86 @@ class PlaceByColor:
 
 
 policy = DemoPolicy()
-for loop in (Stepwise(), Chunked(3), PlaceByColor()):
-    with Agent(policy, loop, Tabletop()) as agent:
+for harness in (Stepwise(), Chunked(3), PlaceByColor()):
+    with Agent(policy, harness, Tabletop()) as agent:
         episode = agent.run(Tabletop.task, seed=7, max_steps=6)
-    print(type(loop).__name__, len(episode.steps), episode.model_calls)
+    name = type(harness).__name__
+    episode.report(f"runs/{name}.html")
+    print(name, len(episode.decisions), episode.model_calls)
 ```
 
-| Harness | 仿真步数 | 模型调用次数 | 何时请求模型 |
-| --- | ---: | ---: | --- |
-| `Stepwise()` | 6 | 6 | 每一步 |
-| `Chunked(3)` | 6 | 2 | 每次执行完一段动作，最多三步 |
-| `PlaceByColor()` | 6 | 3 | 只有夹爪为空时 |
+| Harness | 决策方式 | 决策次数 | 模型调用次数 |
+| --- | --- | ---: | ---: |
+| `Stepwise()` | 每一步都问模型 | 6 | 6 |
+| `Chunked(3)` | 一次最多取三个动作 | 2 | 2 |
+| `PlaceByColor()` | 每一步都看反馈，只在夹爪为空时问模型 | 6 | 3 |
 
-## 在一个实验里组合六种设计
+如果更喜欢用配置文件连线，可以在入门项目的 [`workflow.yaml`](src/robochord/starter/workflow.yaml) 里给模型命名、连接节点，在 Python 中实现自定义逻辑并传入 [`run_workflow`](docs/workflows.md)。使用纯规则决策图时，模型列表可以写成 [`models: {}`](docs/graphs.md#a-data-only-graph)。
 
-如果目标只在第一帧可见，记住目标并比较两种动作，值得多花几次推理吗？[轨道小车实验](examples/lab.py)提供了两套可修改的方案。一套让两个策略分别提出动作，再用动力学公式预测小车的位置。另一套每次只走一小步。两者共用同一条轨道和反向安装的电机。
+## 实验示例
+
+### 跑一遍图中的双策略选择
+
+[这个离线实验](examples/compose.py)用两个确定性策略演示首页图中的选择与重试。策略 A 提议拿列表中的第一块积木，策略 B 提议拿最后一块。规划器从记忆中读取目标顺序，依次获取两个提案。
 
 ```bash
 git clone https://github.com/xingxiaoyang-888/RoboChord.git
 cd RoboChord
 python -m pip install -e .
-python examples/lab.py --out runs/lab
-robochord score runs/lab/lookahead/seed-7.json runs/lab/single/seed-7.json
+python examples/compose.py --out runs/compose
+python examples/compose.py --reverse --out runs/reverse
 ```
 
-种子为 7 时，两辆小车都移动了 7 个单位。预测方案用了 **4 步、12 次模型调用**，固定短步方案用了 **7 步、7 次调用**。打开两份 JSON 旁的 HTML 回放，就能看到决策图何时记住目标，以及向前移动的动作怎样变成负的电机指令。试试修改[工作流](configs/lab.yaml)，或用自己的[指标](docs/evaluation.md)给已有轨迹重新打分。
+打开两个目录下的 `seed-7.html`，点击 **D1**。初始顺序是**薄荷色、珊瑚色、靛蓝色**。第一种方案想先拿珊瑚色，两份提案都不合适，于是回到规划器，排除这两种颜色后选中珊瑚色。逆序方案想先拿薄荷色，直接接受策略 A 的提案。两次运行的差别出现在机器人做出第一个动作之前。
 
-## 把决策放进机器人仿真
+### 从你关心的问题出发
+
+在仓库根目录运行以下示例。前三个只需要安装核心包。
+
+| 设计 | 可以观察的行为 | 命令 |
+| --- | --- | --- |
+| [规划、执行和验证](examples/hierarchy.py) | 候选动作提交给仿真器之前，先检查整段抓放计划。 | `python examples/hierarchy.py --out runs/team` |
+| [System 2/1/0](docs/system210.md) | 任务中途更改目标，比较立即打断和先执行完队列。 | `python examples/system210.py --out runs/priority` |
+| [组合六种设计](configs/lab.yaml) | 用动力学模型比较两种动作，再把决策图换成自己的 Harness，保持模拟轨道不变。 | `python examples/lab.py --out runs/lab` |
+| [一个策略，两种机器人](examples/embodiment.py) | 将同一类 XYZ 目标翻译成两种机器人指令。需要 [MuJoCo 和 PyBullet](docs/embodiment.md)。 | `python examples/embodiment.py --backend both` |
+
+[更多工作流](docs/workflows.md#recipes) · [用相同种子比较实验](docs/experiments.md) · [给历史轨迹重新打分](docs/evaluation.md)
+
+## 模型库
+
+RoboChord 提供适配器。模型服务或权重、输入预处理、针对具体机器人的动作变换由研究者提供。
+
+| 接口 | 可选模型与协议 | 验证范围 |
+| --- | --- | --- |
+| [语言和视觉服务](docs/providers.md) | OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini generateContent、Ollama chat | 本地 HTTP 服务测试覆盖工具调用、JSON 文本与图片。 |
+| [本地视觉模型](docs/vision.md) | 用 Transformers 图文模型选择技能 | 已用 SmolVLM 根据 MuJoCo 相机画面选择技能。 |
+| [VLA 策略](docs/vla.md) | OpenVLA、OpenPI、SmolVLA、GR00T、Octo | 五种适配器均有接口测试，SmolVLA 还用真实权重和合成输入完成了推理。 |
+| [自己的模型](docs/adapters.md) | 任何实现 `propose(request)` 的 Python 对象 | 选用能够处理对应返回类型的 Harness。 |
+
+启用远程服务时，发送的观测和相机画面会传到服务端。切换机器人前，请核对相机输入、动作单位、取值范围和坐标系。
+
+## 仿真环境
 
 | Fetch 机械臂抓取与搬运 | Shadow Hand 灵巧手指尖跟踪 |
 | :---: | :---: |
 | ![Fetch 夹爪搬运方块](docs/media/pick.gif) | ![灵巧手调整指尖位置](docs/media/hand.gif) |
-| [技能规划](examples/pick_skills.py) | [手部控制策略](src/robochord/models/hand.py) |
+| [规划器与五项技能](examples/pick_skills.py) | [输出 20 维控制量的策略](src/robochord/models/hand.py) |
 
-两段画面均来自 MuJoCo 仿真，已放慢播放。研究多频率控制时，可以选用 [System 2/1/0](docs/system210.md)。在 [FetchReach 配置](configs/system210-reach.yaml)中，规划器以 2 Hz 更新子目标，策略以 5 Hz 给出目标坐标，控制器以 25 Hz 读取反馈。频率按仿真时间计算。
+两段画面均来自 MuJoCo 仿真，已放慢播放。
 
-## 接口与验证范围
+- [MuJoCo](docs/simulation.md) 提供 Fetch 和 Shadow Hand 任务，以及 Humanoid 控制接口检查。[PyBullet](docs/backends.md#cpu-pybullet) 提供 PandaReach。
+- [ManiSkill](docs/backends.md#maniskill-3) 在 CPU 上做过步进测试。[基于 Isaac Sim 的 Isaac Lab](docs/backends.md#isaac-lab-on-isaac-sim) 目前仅验证了接口。详见[验证记录](docs/validation.md)。
+- [接入自己的仿真器](docs/workflows.md#replace-the-simulator-robot-interface-or-evaluation)，沿用同一套 Harness、回放与评价工具。
 
-- [语言与视觉模型](docs/providers.md)支持 OpenAI Chat Completions、Responses、Anthropic Messages、Gemini 和 Ollama 五种协议，已用本地服务测试。另有 [SmolVLM](docs/vision.md) 读取仿真画面选择技能的示例。
-- [动作模型](docs/vla.md)提供 OpenVLA、OpenPI、SmolVLA、GR00T 和 Octo 适配器。SmolVLA 使用真实权重和合成输入做过推理，其余四类通过接口测试。接入时需提供匹配的权重、输入变换与动作映射。
-- [仿真后端](docs/backends.md)已实跑 MuJoCo 和 PyBullet。ManiSkill 在 CPU 上做过基础步进测试。Isaac Lab 目前仅验证了接口。
+研究多频率控制时，可以在仓库根目录运行 [FetchReach 配置](configs/system210-reach.yaml)。
 
-## 检查与分享回放
+```bash
+python -m pip install -e ".[sim]"
+robochord workflow configs/system210-reach.yaml --out runs/reach
+```
 
-在 **Overview** 看决策路径，点击曲线跳到对应步骤。在 **Decision** 查看模型调用顺序、动作参数与机器人实际收到的指令。**Observation** 展示当步观测，**Run** 列出实验配置和指标。
+打开 `runs/reach/seed-2.html`，观察目标位置不变时，控制量如何随着夹爪移动而改变。规划器以 2 Hz 更新子目标，策略以 5 Hz 给出目标坐标，控制器以 25 Hz 读取反馈。频率按仿真时间计算。
 
-按空格播放或暂停，用左右方向键逐步查看，按住 `Shift` 再按方向键切换决策，按 `F` 放大画面。回放是可离线打开的单个 HTML 文件。**Export JSON** 会一并导出已记录的相机画面，分享前请先检查内容。用 `robochord replay trace.json --report review.html` 可以从轨迹重新生成回放。
+项目聚焦仿真，不包含真机驱动、部署和模型训练。
 
-项目聚焦仿真，不包含真机部署与模型训练。启用远程服务后，观测和已开启的相机画面会发送到所选服务。
-
-[贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)
+[中文入门](docs/quickstart.zh-CN.md) · [设计思路](docs/design.zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)

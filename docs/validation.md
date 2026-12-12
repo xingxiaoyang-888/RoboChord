@@ -2,6 +2,7 @@
 
 ## Research interfaces · 0.5.0
 
+- [Two-policy selection](../examples/compose.py) uses deterministic policies in the symbolic tabletop. [Both test cases](../tests/test_research.py) start with the same observation. Changing the requested order makes the first decision visit the planner twice or once. The robot renders and foundation models in the overview illustration are examples of possible integrations.
 - [Editable project](../tests/test_research.py) creates an independent folder, runs its agent, edits one policy and checks that the new replay starts with a different pick. The original files survive a second init attempt.
 - [Local lab](../examples/lab.py) runs a partially observed carriage with a decision graph or a custom Python harness. Both use the same model registry, reverse-mounted encoder and scoring function. Its exact transition model is specific to this discrete simulator.
 - [Graph tests](../tests/test_graph.py) and [workflow tests](../tests/test_graph_config.py) exercise branches, model routing, retries, hop and call limits, error recordings and episode isolation.

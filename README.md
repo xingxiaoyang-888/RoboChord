@@ -11,22 +11,25 @@
 <p align="center">
   <a href="README.zh-CN.md">简体中文</a> ·
   <a href="#quickstart">Quickstart</a> ·
-  <a href="docs/graphs.md">Decision graphs</a> ·
-  <a href="docs/workflows.md">Workflows</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#build-your-agent"><strong>Build Your Agent</strong></a> ·
+  <a href="#model-zoo">Model Zoo</a> ·
+  <a href="#simulators">Simulators</a> ·
+  <a href="#examples">Examples</a> ·
   <a href="docs/validation.md">Validation</a>
 </p>
 
-**Where should a foundation model sit in a robot's control loop?** It could plan the next subtask, predict what two candidate actions would do, or produce controls directly. When the gripper already holds the right block, should the agent call a model at all?
+**Which decisions should a robot leave to a foundation model?** A model could choose a subgoal, propose a motion, or judge another policy's plan. Once the gripper holds a block, a single line of Python might be enough to place it.
 
-RoboChord is a Python framework for building and studying embodied agents in simulation. Keep the policy and task fixed, change how the agent makes decisions, and replay the exact step where its behavior changes. Your code lives in your own project.
+RoboChord is a Python framework for designing embodied agents in simulation. Choose your **model**, write a **harness** that decides when to use it, and connect a simulated **environment**. You can replace all three from your own project and replay each decision without editing the SDK.
 
-[![RoboChord showing a symbolic gripper holding a coral block, the three nodes that chose it, and the six decisions in the episode](docs/media/replay.png)](docs/graphs.md)
+[![A harness connects models to simulated robots. A planner reads memory, compares two policy proposals, and can replan before a controller acts. The next observation closes the loop.](docs/media/architecture.png)](#build-your-agent)
 
-*One decision in the offline starter. The policy returns a color. A graph node turns it into a pick action. The next decision places the block without calling the policy.*
+*In this example the selector can reject both proposals before the robot moves. [Run the graph](#examples), [try System 2/1/0](docs/system210.md), or [write your own loop](#build-your-agent).*
 
 ## Quickstart
 
-Use Python 3.10+ and Git. The starter runs offline on a CPU after installation. It needs no API key, model weights or physics engine. Install from `main` for the graph API and project generator.
+Install from `main` with Python 3.10+ and Git. The starter runs offline on a CPU after installation. It needs no API key, checkpoint or physics engine.
 
 ```bash
 python -m pip install "git+https://github.com/xingxiaoyang-888/RoboChord.git@main"
@@ -35,33 +38,61 @@ cd my-agent
 python agent.py
 ```
 
-Open **`runs/first/seed-7.html`** in a browser. Select the first two decisions on the timeline.
+Open `runs/first/seed-7.html`. In **D1**, the model selects a color and the gripper picks up the coral block. In **D2**, the harness checks what the gripper actually holds and places it without another model call.
 
-| Decision | Path | What happened |
+**What if the agent commits to both actions before seeing the result of the first?** Change the return line of `pick()` in [`agent.py`](src/robochord/starter/agent.py).
+
+```diff
+-    return [Action("pick", {"block": color})]
++    return [Action("pick", {"block": color}), Action("place", {"bin": color})]
+```
+
+Run `python agent.py --out runs/paired` and compare the two timelines.
+
+| Replay | First decision | When the harness sees feedback | Decisions | Model calls |
+| --- | --- | --- | ---: | ---: |
+| `runs/first/seed-7.html` | Pick | After picking | 6 | 3 |
+| `runs/paired/seed-7.html` | Pick and place | After placing | 3 | 3 |
+
+Both agents take six steps. Only the first can change its placement in response to what it picked up. To change **which** block comes first, replace `min` with `max` in `ChooseColor.propose` and run `python agent.py --out runs/reverse`.
+
+<details>
+<summary>Inspect the original decision graph in the offline replay</summary>
+
+![The starter replay shows the held block, inspect → choose → pick, and six decisions on the timeline](docs/media/replay.png)
+
+Click a decision to inspect its node path, model calls and action arguments. Use `←` and `→` to step, hold `Shift` to jump between decisions, and press `F` to expand the scene. **Export JSON** includes recorded camera frames. Inspect recordings before sharing them.
+
+</details>
+
+## Architecture
+
+[`Agent(model, harness, env)`](src/robochord/runtime.py) connects three [Python protocols](src/robochord/contracts.py). Your classes can implement them directly, without inheriting a base class.
+
+| Component | Interface | What you decide |
 | --- | --- | --- |
-| D1 | `inspect → choose → pick` | The gripper is empty. The policy selects coral. |
-| D2 | `inspect → release` | The harness reads the held color and places the block in the matching bin. |
+| **Model** | `propose(request) → T` | The reply type. A color, text, predicted states and action sequences are all valid if the harness understands them. |
+| **Harness** | `decide(turn, model) → Sequence[Action]` | What each model sees, whether to call it at all, how to resolve disagreements and how many actions to commit. |
+| **Environment** | `tools`, `reset`, `step`, `close` | What the robot observes, which actions it accepts, how the world changes and when the task ends. |
 
-**Try changing one line.** In [`agent.py`](src/robochord/starter/agent.py), change `min` to `max` inside `ChooseColor.propose`. Then run `python agent.py --out runs/reverse`. The first block changes from coral to mint. Both runs still take six simulator steps and three model calls. The timeline shows a policy change that the totals miss.
+The runner checks actions against the environment's tools, enforces step and model-call budgets, and records the episode. Route requests through the supplied model so they count toward the budget.
 
-Edit [`workflow.yaml`](src/robochord/starter/workflow.yaml) to change the connections. The Python entry point supplies the model, custom node and metric. YAML selects them by name.
+## Build your agent
 
-## Six choices you control
+Start with the part you want to change. Keep the rest of the experiment fixed.
 
-Three interfaces connect an experiment. A **model** proposes a reply. A **harness** decides when to ask and how to turn replies into actions. An **environment** executes the actions and returns observations. The same interfaces support six different kinds of research questions.
-
-| Change | Research question | Extension point |
+| Design choice | Research question | Where to start |
 | --- | --- | --- |
-| **Model** | Can a second policy improve the choice of action? | [`ModelRouter`](docs/graphs.md) routes named requests to adapters with different reply types. |
-| **Architecture** | Which components should exchange information or retain memory? | [Decision graphs](configs/graph.yaml) support branches, bounded loops, temporary data and episode memory. |
-| **Harness** | When should a new observation interrupt the current plan? | Implement [`decide(turn, model)`](docs/adapters.md) or configure a [multi-rate loop](docs/system210.md). |
-| **Embodiment** | Can one policy control both Fetch and Panda? | [`Embodiment`](docs/embodiment.md) maps sensors, tools and commands between policy and robot. |
-| **Simulator** | What happens when the goal is visible only on reset? | Register a [local environment](examples/lab.py) with its own dynamics, rewards and termination conditions. |
-| **Evaluation** | How much inference did the agent spend per unit of motion? | Write an [episode metric](docs/evaluation.md) and score saved traces offline. |
+| **Model** | Can a vision model plan while a VLA proposes motions? | [Bind a planner and a policy](docs/system210.md#connect-a-vision-planner-and-openpi) or [route named models](docs/graphs.md). |
+| **Architecture** | Can two policies propose actions, share a remembered goal and retry when neither fits? | [Connect nodes](docs/graphs.md#express-your-own-control-flow-in-python) with per-decision `scratch` and per-episode `memory`. |
+| **Harness** | Should a new goal interrupt actions already in the queue? | [Change the interruption rule](examples/system210.py) or [replace the entire loop](docs/graphs.md#replace-the-whole-harness). |
+| **Embodiment** | Can one reaching policy drive both Fetch and Panda? | [Map sensors and actions](docs/embodiment.md) between the policy and each robot. |
+| **Simulator** | What if the target disappears after the first frame? | [Define a simulator in Python](examples/lab.py) with its own dynamics, observations and termination rules. |
+| **Evaluation** | How far does the robot move per model call? | [Score saved episodes](docs/evaluation.md) with your own function, without rerunning the simulator. |
 
-## Same policy, three decision loops
+### Write the loop in Python
 
-This standalone example keeps the sorting task, policy and seed fixed. The custom harness uses a rule whenever the gripper holds a block.
+Here the model picks the block and the harness handles placement. Run this standalone script to compare your harness with two built-in alternatives using the same rule-based policy, task and seed.
 
 ```python
 from robochord import Action, Agent, Chunked, Request, Stepwise
@@ -78,39 +109,65 @@ class PlaceByColor:
 
 
 policy = DemoPolicy()
-for loop in (Stepwise(), Chunked(3), PlaceByColor()):
-    with Agent(policy, loop, Tabletop()) as agent:
+for harness in (Stepwise(), Chunked(3), PlaceByColor()):
+    with Agent(policy, harness, Tabletop()) as agent:
         episode = agent.run(Tabletop.task, seed=7, max_steps=6)
-    print(type(loop).__name__, len(episode.steps), episode.model_calls)
+    name = type(harness).__name__
+    episode.report(f"runs/{name}.html")
+    print(name, len(episode.decisions), episode.model_calls)
 ```
 
-| Harness | When it asks the policy | Simulator steps | Model calls |
+| Harness | Decision rule | Decisions | Model calls |
 | --- | --- | ---: | ---: |
-| `Stepwise()` | After every observation | 6 | 6 |
-| `Chunked(3)` | When the previous sequence ends | 6 | 2 |
-| `PlaceByColor()` | Only when the gripper is empty | 6 | 3 |
+| `Stepwise()` | Ask after each observation. | 6 | 6 |
+| `Chunked(3)` | Request up to three actions at a time. | 2 | 2 |
+| `PlaceByColor()` | Observe every step. Ask only when the gripper is empty. | 6 | 3 |
 
-The chunked agent commits to up to three actions at a time. The custom harness reads feedback after every step while skipping inference on placement. [Compare your own harnesses](docs/experiments.md) on matched seeds.
+Prefer to edit connections in a file? The starter's [workflow](src/robochord/starter/workflow.yaml) names the models and connects the nodes. Define custom logic in Python and pass it to [`run_workflow`](docs/workflows.md). A [rule-only graph](docs/graphs.md#a-data-only-graph) can use `models: {}`.
 
-## One experiment across all six choices
+## Examples
 
-A simulated carriage sees its destination only in the first frame. One agent remembers the target, asks two policies for candidate moves and predicts the resulting positions. Another takes one short step at a time. Both use the same reverse-mounted motor and simulated rail.
+### Run the two-policy design
 
-Run the repository examples from a fresh checkout.
+The [offline example](examples/compose.py) implements the selection and retry loop in the figure with two deterministic policies. The planner remembers the desired order and queries two policies in sequence. One proposes the first block in the list and the other proposes the last.
 
 ```bash
 git clone https://github.com/xingxiaoyang-888/RoboChord.git
 cd RoboChord
 python -m pip install -e .
-python examples/lab.py --out runs/lab
-robochord score runs/lab/lookahead/seed-7.json runs/lab/single/seed-7.json
+python examples/compose.py --out runs/compose
+python examples/compose.py --reverse --out runs/reverse
 ```
 
-On seed 7 both agents travel seven units. Lookahead takes **4 steps and 12 model calls**. The short-step policy takes **7 steps and 7 calls**. Open the HTML files next to the traces to see when the graph remembers the target and how a positive move becomes a negative motor command.
+Open the two `seed-7.html` reports. The blocks appear in the order **mint, coral, indigo**. The first agent wants coral. Both proposals miss, so the graph revisits the planner before the first action. The second wants mint and accepts the first policy's proposal immediately. Inspect **D1** to see where the paths diverge.
 
-The [policies and one-step dynamics model](examples/lab.py) are deterministic Python functions. Change the [graph](configs/lab.yaml), replace the whole harness, or [rescore the recordings](docs/evaluation.md) without rerunning the simulator.
+### Choose a starting point
 
-## From symbolic tasks to robot simulation
+Run these from the repository root. The first three examples use only the core installation.
+
+| Design | Experiment | Command |
+| --- | --- | --- |
+| [Planner, executor and verifier](examples/hierarchy.py) | Check a proposed pick-and-place sequence before execution. | `python examples/hierarchy.py --out runs/team` |
+| [System 2/1/0](docs/system210.md) | Change the goal mid-task. Compare interrupting the queue with finishing it. | `python examples/system210.py --out runs/priority` |
+| [All six choices](configs/lab.yaml) | Compare two candidate moves with a dynamics model, then swap the graph for a custom harness on the same simulated rail. | `python examples/lab.py --out runs/lab` |
+| [One policy, two robots](examples/embodiment.py) | Translate the same XYZ goal into different native controls. Requires [MuJoCo and PyBullet](docs/embodiment.md). | `python examples/embodiment.py --backend both` |
+
+[More workflows](docs/workflows.md#recipes) · [Compare on matched seeds](docs/experiments.md) · [Rescore recordings](docs/evaluation.md)
+
+## Model Zoo
+
+RoboChord provides adapters. You supply the model service or checkpoint, input preprocessing and robot-specific action transforms.
+
+| Interface | Options | Verification |
+| --- | --- | --- |
+| [Language and vision APIs](docs/providers.md) | OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Gemini generateContent and Ollama chat | Local HTTP tests with tool calls, JSON text and images. |
+| [Local vision](docs/vision.md) | Transformers image-text models for skill selection | SmolVLM selected skills from a MuJoCo camera frame. |
+| [VLA policies](docs/vla.md) | OpenVLA, OpenPI, SmolVLA, GR00T and Octo | Adapter tests for all five. SmolVLA also ran with real weights on synthetic inputs. |
+| [Your own model](docs/adapters.md) | A Python object with `propose(request)` | Pair it with a harness that understands its return type. |
+
+Remote services receive the observations and enabled images you send. Check camera inputs, units, action bounds and coordinate frames when moving between robots.
+
+## Simulators
 
 | Fetch · Pick and transport | Shadow Hand · Fingertip tracking |
 | :---: | :---: |
@@ -119,37 +176,19 @@ The [policies and one-step dynamics model](examples/lab.py) are deterministic Py
 
 Both clips show recorded MuJoCo observations, slowed for inspection.
 
-### Explore planning, policy and feedback
+- [MuJoCo](docs/simulation.md) includes Fetch, Shadow Hand and a Humanoid interface check. [PyBullet](docs/backends.md#cpu-pybullet) provides PandaReach.
+- [ManiSkill](docs/backends.md#maniskill-3) has a CPU stepping test. [Isaac Lab on Isaac Sim](docs/backends.md#isaac-lab-on-isaac-sim) has interface tests only. See the [validation record](docs/validation.md) for the exact scope.
+- [Bring your own environment](docs/workflows.md#replace-the-simulator-robot-interface-or-evaluation) to reuse the same harness, recording and evaluation tools.
 
-[System 2/1/0](docs/system210.md) is an optional harness. The [FetchReach workflow](configs/system210-reach.yaml) runs planning at 2 Hz, updates absolute XYZ targets at 5 Hz and computes feedback controls at 25 Hz in simulation time.
+To study different control rates, run the [FetchReach configuration](configs/system210-reach.yaml) from the repository root.
 
 ```bash
 python -m pip install -e ".[sim]"
 robochord workflow configs/system210-reach.yaml --out runs/reach
 ```
 
-Open `runs/reach/seed-2.html`. Step through the first five observations. The target stays fixed while the control vector changes with the gripper position. The offline planner forwards the task and the policy reads the target from state. For a different division of labor, [bind a vision planner and OpenPI](docs/system210.md#connect-a-vision-planner-and-openpi).
+In `runs/reach/seed-2.html`, watch the gripper move while its target stays fixed. Planning runs at 2 Hz, the policy updates targets at 5 Hz, and the controller reads feedback at 25 Hz in simulation time.
 
-### Integration guide
-
-| Interface | What you can connect | What has been checked |
-| --- | --- | --- |
-| [Language and vision APIs](docs/providers.md) | OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Gemini generateContent and Ollama chat | Local HTTP fixtures cover tool calls, JSON text and image payloads. |
-| [Local vision](docs/vision.md) | Transformers image-text models that rank skills | SmolVLM selected skills from a MuJoCo camera frame. |
-| [VLA policies](docs/vla.md) | OpenVLA, OpenPI, SmolVLA, GR00T and Octo | Adapter tests for all five. SmolVLA also ran with real weights and synthetic inputs. |
-| [Simulators](docs/backends.md) | MuJoCo, PyBullet, ManiSkill and Isaac Lab on Isaac Sim | MuJoCo and PyBullet rollouts, a ManiSkill CPU stepping test, and interface tests for Isaac Lab. |
-
-Supply checkpoint-specific preprocessing and action transforms. Check units, coordinate frames, camera inputs and control rates when changing robots. See the [validation record](docs/validation.md) for the scope of each test.
-
-## Inspect and share a run
-
-- **Overview** follows the selected action, graph path or control tick. Click the plot to seek.
-- **Decision** shows model call order, exact action arguments and any translated native command.
-- **Observation** shows the state at the selected step. **Run** lists the configuration and recorded metrics.
-- Press `Space` to play, `←` or `→` to step, `Shift` with an arrow to jump between decisions, and `F` to expand the view.
-
-Reports are self-contained HTML. **Export JSON** includes any recorded camera frames. Use `robochord replay trace.json --report review.html` to regenerate a report. Review recordings before sharing them. Remote model services receive the observations and enabled images sent to them.
-
-RoboChord focuses on simulation. Robot drivers, physical deployment and model training are outside the project's scope.
+RoboChord focuses on simulation. Hardware drivers, physical deployment and model training are outside the project scope.
 
 [Contributing](CONTRIBUTING.md) · [Design notes / 中文](docs/design.zh-CN.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

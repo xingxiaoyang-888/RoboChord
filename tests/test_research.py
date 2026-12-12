@@ -37,6 +37,25 @@ def test_create_run_and_edit_starter(tmp_path):
     assert first.metrics == second.metrics
 
 
+@pytest.mark.parametrize(
+    "options, order, plans",
+    [
+        ([], ["coral", "indigo", "mint"], 2),
+        (["--reverse"], ["mint", "indigo", "coral"], 1),
+    ],
+)
+def test_readme_policy_selection(tmp_path, options, order, plans):
+    script = ROOT / "examples" / "compose.py"
+    subprocess.run([sys.executable, script, *options, "--out", tmp_path], cwd=tmp_path, check=True)
+    episode = Episode.load(tmp_path / "seed-7.json")
+    assert episode.initial.state["blocks"] == ["mint", "coral", "indigo"]
+    assert episode.decisions[0].path.count("planner") == plans
+    assert episode.decisions[0].calls == ("first", "last")
+    assert episode.decisions[1].path == ("memory", "controller")
+    assert episode.steps[-1].observation.state["sorted"] == order
+    assert (tmp_path / "seed-7.html").is_file()
+
+
 def test_research_lab_two_architectures(tmp_path):
     subprocess.run(
         [sys.executable, ROOT / "examples" / "lab.py", "--out", tmp_path], cwd=tmp_path, check=True
