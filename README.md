@@ -19,13 +19,17 @@
   <a href="docs/validation.md">Validation</a>
 </p>
 
-**Which decisions should a robot leave to a foundation model?** A model could choose a subgoal, propose a motion, or judge another policy's plan. Once the gripper holds a block, a single line of Python might be enough to place it.
+**Same models. Same scene. Change one rule and the robot picks a different block.**
 
-RoboChord is a Python framework for designing embodied agents in simulation. Choose your **model**, write a **harness** that decides when to use it, and connect a simulated **environment**. You can replace all three from your own project and replay each decision without editing the SDK.
+The gripper has two targets queued when the goal changes. Should it finish the queue or replan? In [this offline experiment](docs/system210.md#change-one-decision-rule), flipping `interruptible` changes the next pick from indigo to mint. You can see the decision at tick 2 in the replay.
+
+RoboChord is a Python framework for building embodied agents in simulation. **You write the harness** that decides when to call a model, which proposal to trust and when to act on feedback. Bring your own models and environment, then compare decision loops on the same task.
+
+[Run on CPU without model weights](#quickstart) · [Connect models in a graph](docs/graphs.md) · [Write your own loop](#write-the-loop-in-python)
 
 ![Four model options feed a custom harness. Two policies propose blocks in order. The selector can request a new plan. A held block goes straight to the controller.](docs/media/architecture.png)
 
-*One possible harness. Blue paths carry proposals, the dashed orange path requests a new plan, and teal shortcuts skip policy calls. [Run the graph](#run-the-two-policy-design) · [Try System 2/1/0](docs/system210.md) · [Write your own loop](#build-your-agent)*
+*[Run this two-policy graph](#run-the-two-policy-design). Blue paths carry proposals, the dashed orange path requests a new plan, and teal shortcuts skip policy calls.*
 
 ## Quickstart
 
