@@ -23,9 +23,9 @@
 
 RoboChord is a Python framework for designing embodied agents in simulation. Choose your **model**, write a **harness** that decides when to use it, and connect a simulated **environment**. You can replace all three from your own project and replay each decision without editing the SDK.
 
-[![A harness connects models to simulated robots. A planner reads memory, compares two policy proposals, and can replan before a controller acts. The next observation closes the loop.](docs/media/architecture.png)](#build-your-agent)
+![Four model options feed a custom harness. Two policies propose blocks in order. The selector can request a new plan. A held block goes straight to the controller.](docs/media/architecture.png)
 
-*In this example the selector can reject both proposals before the robot moves. [Run the graph](#examples), [try System 2/1/0](docs/system210.md), or [write your own loop](#build-your-agent).*
+*One possible harness. Blue paths carry proposals, the dashed orange path requests a new plan, and teal shortcuts skip policy calls. [Run the graph](#run-the-two-policy-design) · [Try System 2/1/0](docs/system210.md) · [Write your own loop](#build-your-agent)*
 
 ## Quickstart
 
@@ -129,7 +129,7 @@ Prefer to edit connections in a file? The starter's [workflow](src/robochord/sta
 
 ### Run the two-policy design
 
-The [offline example](examples/compose.py) implements the selection and retry loop in the figure with two deterministic policies. The planner remembers the desired order and queries two policies in sequence. One proposes the first block in the list and the other proposes the last.
+The [offline example](examples/compose.py) runs the center of the figure on a symbolic tabletop. Both policies see the same list of blocks. The harness asks A for the first block, then B for the last. You can run it without any of the model services or physics simulators shown on either side.
 
 ```bash
 git clone https://github.com/xingxiaoyang-888/RoboChord.git
@@ -139,7 +139,15 @@ python examples/compose.py --out runs/compose
 python examples/compose.py --reverse --out runs/reverse
 ```
 
-Open the two `seed-7.html` reports. The blocks appear in the order **mint, coral, indigo**. The first agent wants coral. Both proposals miss, so the graph revisits the planner before the first action. The second wants mint and accepts the first policy's proposal immediately. Inspect **D1** to see where the paths diverge.
+Open `runs/compose/seed-7.html`. The blocks appear as `mint, coral, indigo`. Memory holds the goal order `coral, indigo, mint`. Follow three branches on the timeline.
+
+| Decision | Evidence | Branch taken | Action |
+| --- | --- | --- | --- |
+| **D1** | The policies propose `mint` and `indigo`. Neither matches the goal. | Drop both and replan. With one candidate left, skip the second round of policy calls. | `pick(coral)` |
+| **D2** | The gripper holds `coral`. | Go straight from memory to the controller. | `place(coral)` |
+| **D5** | Only `mint` remains on the table. | Send the sole candidate directly to the selector. | `pick(mint)` |
+
+Compare **D1** in `runs/reverse/seed-7.html`. Both proposals stay the same. The goal changes to `mint`, so the selector accepts proposal A without replanning.
 
 ### Choose a starting point
 
