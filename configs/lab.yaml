@@ -1,0 +1,25 @@
+# Supply the named Python factories and metric in examples/lab.py.
+task: Move the carriage to the marker. It is visible only on reset.
+models:
+  fast: {provider: local, name: stride}
+  slow: {provider: local, name: creep}
+  dynamics: {provider: local, name: predict}
+harness:
+  type: graph
+  start: sense
+  max_hops: 5
+  nodes:
+    sense: {type: branch, field: marker, equals: null, then: stride, otherwise: remember}
+    remember: {type: local, name: remember}
+    stride: {type: propose, model: fast, save_as: long, next: creep}
+    creep: {type: propose, model: slow, save_as: short, next: select}
+    select: {type: local, name: select}
+environment:
+  backend: local
+  name: rail
+  embodiment: {type: local, name: motor}
+evaluation:
+  seeds: [2, 7]
+  max_steps: 10
+  max_calls: 30
+  metrics: [motor_travel, calls_per_step]

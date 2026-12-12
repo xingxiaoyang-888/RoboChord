@@ -13,8 +13,11 @@ from .contracts import (
     Turn,
 )
 from .control import Controller, NativeControl, ReachControl, ReachPolicy
+from .embodiment import EmbodiedEnv, Embodiment, ReachEmbodiment
 from .episode import Episode, SystemTick
+from .evaluation import BUILTIN_METRICS, Metric, evaluate, summarize_metrics
 from .experiments import Comparison, compare
+from .graph import GraphContext, GraphHarness, GraphNode, ModelRouter
 from .harnesses import Chunked, JsonHarness, Stepwise
 from .hierarchy import Hierarchical, Team
 from .runtime import Agent
@@ -25,20 +28,29 @@ from .workflow import build_agent, load_workflow, run_workflow, validate_workflo
 __all__ = [
     "Action",
     "Agent",
+    "BUILTIN_METRICS",
     "Chunked",
     "Comparison",
     "ContractError",
     "Controller",
+    "EmbodiedEnv",
+    "Embodiment",
     "Environment",
     "Episode",
     "GoalPlanner",
+    "GraphContext",
+    "GraphHarness",
+    "GraphNode",
     "Harness",
     "Hierarchical",
     "JsonHarness",
+    "Metric",
     "Model",
+    "ModelRouter",
     "NativeControl",
     "Observation",
     "ReachControl",
+    "ReachEmbodiment",
     "ReachPolicy",
     "Request",
     "Schedule",
@@ -54,7 +66,9 @@ __all__ = [
     "Turn",
     "build_agent",
     "compare",
+    "evaluate",
     "load_workflow",
     "run_workflow",
+    "summarize_metrics",
     "validate_workflow",
 ]

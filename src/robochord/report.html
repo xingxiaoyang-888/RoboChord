@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-b605aIITMoeSEOnc8yybFEGPlQCtG5+hv+cVq+aENqw='; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; script-src 'sha256-T1w+/x5HbkX0p6s+IH81jQqUUFEtE/0rKwPyTQcYtbU='; style-src 'unsafe-inline'">
 <title>RoboChord · Episode replay</title>
 <style>
 :root {
@@ -120,6 +120,15 @@ pre {white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--mono)}
 #clock {font: 12px/1.5 var(--mono); color: var(--sub); margin-bottom: 9px}
 #tick-details {background: #f2f6f7; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; overflow-wrap: anywhere}
 #tick-details pre {max-height: 135px; overflow: auto; margin-block: 6px}
+#scores {display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px}
+#scores div {display: flex; align-items: center; gap: 8px; padding: 5px 10px; background: #e4f1ed; border-radius: 6px; font-size: 12px; color: #245649; min-width: 0; overflow-wrap: anywhere}
+#scores dd {font: 600 13px var(--mono)}
+#node-list {display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; font: 12px var(--mono); color: var(--sub)}
+#node-list span {background: #e6edf5; color: #274b76; padding: 5px 8px; border-radius: 5px; overflow-wrap: anywhere; max-width: 100%}
+#node-list span:last-child {background: #d9eee8; color: #165648}
+#call-list, #path-details {font: 12px/1.5 var(--mono); overflow-wrap: anywhere; color: var(--sub)}
+#native-wrap {margin-bottom: 12px; padding: 9px 11px; background: #f2f6f7; border-radius: 8px}
+#native-details {font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere}
 #events, #roles {font: 12px/1.5 var(--mono); margin-bottom: 8px; overflow-wrap: anywhere}
 .timeline {grid-area: timeline; padding: 12px 17px}
 #schedule {display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--sub); margin-top: 6px}
@@ -165,6 +174,7 @@ kbd {font: 12px var(--mono); color: #2b4850}
   .wrap {width: calc(100% - 24px)}
   .layout {grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(266px,74vw,410px) auto 345px; grid-template-areas: "view" "timeline" "details"}
   .layout:has(#schedule:not([hidden])) {grid-template-rows: clamp(266px,74vw,410px) auto 480px}
+  .layout:has(#route:not([hidden])) {grid-template-rows: clamp(266px,74vw,410px) auto 460px}
   .timeline {padding: 10px 12px}
   .timeline .spread {align-items: flex-start; flex-direction: column; gap: 2px}
   #schedule {gap: 3px 9px; font-size: 11px}
@@ -223,6 +233,7 @@ kbd {font: 12px var(--mono); color: #2b4850}
       <div><dt>Total reward</dt><dd id="reward"></dd></div>
     </dl>
   </section>
+  <dl id="scores" aria-label="Episode metrics" hidden></dl>
   <div class="flex spread" id="failure" hidden>
     <span id="error"></span><button id="inspect-stop">Inspect stop ↗</button>
   </div>
@@ -273,6 +284,11 @@ kbd {font: 12px var(--mono); color: #2b4850}
         <small id="where"></small>
       </div>
       <div id="overview" class="pane" tabindex="0">
+        <div id="route" hidden>
+          <small id="route-label">Decision path</small>
+          <div id="node-list"></div>
+          <p id="call-list"></p>
+        </div>
         <div id="systems" hidden>
           <p id="clock"></p>
           <dl class="layers">
@@ -301,6 +317,8 @@ kbd {font: 12px var(--mono); color: #2b4850}
         </div>
       </div>
       <div id="decision" class="pane" tabindex="0" hidden>
+        <div id="path-wrap" hidden><small>Nodes visited</small><p id="path-details"></p></div>
+        <div id="native-wrap" hidden><small>Native command at this step</small><pre id="native-details"></pre></div>
         <div id="tick-details" hidden>
           <h2 id="tick-clock"></h2>
           <small>System 2 goal</small>
@@ -349,6 +367,13 @@ const run = JSON.parse(by("trace").textContent);
 const {summary, steps, decisions} = run;
 const frames = [run.initial, ...steps.map(step => step.observation)];
 const end = steps.length;
+const scores = Object.entries(summary.metrics || {});
+by("scores").hidden = !scores.length;
+for (const [name, value] of scores) {
+  const pair = node("div");
+  pair.append(node("dt", name), node("dd", value == null ? "—" : String(value)));
+  by("scores").append(pair);
+}
 const reasons = new Map([
   ["success", "Goal reached"], ["budget", "Step budget reached"],
   ["call_budget", "Model call limit"], ["truncated", "Environment truncated"],
@@ -525,6 +550,7 @@ const bands = groups.map((group, index) => {
   const button = node("button", null, "band" + (group.length ? "" : " failed") + (hasSchedule ? " scheduled" : ""));
   button.style.flexGrow = group.length || 1;
   button.title = groupDescription(index);
+  if (d.path?.length) button.title += "\n" + d.path.join(" → ");
   if (hasSchedule) {
     const roles = d.roles || [];
     button.append(node("i", null, roles.includes("system2") ? "s2" : ""),
@@ -558,6 +584,22 @@ function markDecision(index) {
 function drawDecision(index, frame) {
   const d = decisions[index], group = groups[index] || [];
   drawSystems(index, frame);
+  const route = decisions[Math.max(0, index)];
+  const path = route?.path || [], calls = route?.calls || [];
+  by("route").hidden = !path.length && !calls.length;
+  text("route-label", (index < 0 ? "First decision" : "Decision " + (index + 1)) + (path.length ? " · Node path" : ""));
+  const nodes = by("node-list");
+  nodes.replaceChildren();
+  path.forEach((name, i) => {
+    if (i) nodes.append(node("b", "→"));
+    nodes.append(node("span", name));
+  });
+  text("call-list", calls.length ? "Models · " + calls.join(" → ") : "No model calls");
+  by("path-wrap").hidden = !d?.path?.length;
+  text("path-details", (d?.path || []).join(" → "));
+  const native = group.length ? steps[frame-1]?.native_action : null;
+  by("native-wrap").hidden = !native;
+  text("native-details", native ? pretty(native) : "");
   by("skill").hidden = !d?.skill;
   if (d?.skill) {
     text("skill-name", d.skill.name);
@@ -565,8 +607,8 @@ function drawDecision(index, frame) {
   }
   text("index", d ? (index + 1) + " / " + decisions.length : "Reset");
   const roles = Array.isArray(d?.roles) ? d.roles : [];
-  by("role-trace").hidden = !roles.some(role => role !== "model");
-  text("roles", roles.join(" → "));
+  by("role-trace").hidden = !d?.calls?.length && !roles.some(role => role !== "model");
+  text("roles", (d?.calls?.length ? d.calls : roles).join(" → "));
   text("used", d ? d.model_calls : "—");
   text("length", d ? group.length + " / " + d.proposed : "—");
   text("elapsed", d ? ms(d.elapsed_ms) : "—");

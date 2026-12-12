@@ -1,5 +1,13 @@
 # Validation record
 
+## Research interfaces · 0.5.0
+
+- [Editable project](../tests/test_research.py) creates an independent folder, runs its agent, edits one policy and checks that the new replay starts with a different pick. The original files survive a second init attempt.
+- [Local lab](../examples/lab.py) runs a partially observed carriage with a decision graph or a custom Python harness. Both use the same model registry, reverse-mounted encoder and scoring function. Its exact transition model is specific to this discrete simulator.
+- [Graph tests](../tests/test_graph.py) and [workflow tests](../tests/test_graph_config.py) exercise branches, model routing, retries, hop and call limits, error recordings and episode isolation.
+- [Robot interface tests](../tests/test_embodiment.py) check observation isolation, action validation, terminal flags and FetchReach. The [Linux PyBullet job](../tests/test_bullet.py) exercises the same policy on PandaReach.
+- [Evaluation tests](../tests/test_evaluation.py) check offline scores, missing values, paired deltas and recovery of the original recording after a metric error.
+
 ## System 2/1/0 · 0.4.0
 
 | Path | Check | Scope |

@@ -1,0 +1,17 @@
+models:
+  picker: {provider: local, name: choose_color}
+harness:
+  type: graph
+  start: inspect
+  max_hops: 3
+  nodes:
+    inspect: {type: branch, field: held, equals: null, then: choose, otherwise: release}
+    choose: {type: propose, model: picker, save_as: color, next: pick}
+    pick: {type: local, name: pick}
+    release: {type: act, action: place, from_state: {bin: held}}
+environment: {backend: tabletop}
+evaluation:
+  seed: 7
+  max_steps: 6
+  max_calls: 3
+  metrics: [holding_steps, calls_per_step]

@@ -1,6 +1,6 @@
 # Run or edit a workflow
 
-A workflow is a YAML or JSON mapping of `model`, `harness`, `environment` and optional `task` and `evaluation`. The SDK reads data only. No YAML field imports code or resolves environment variables. Start with the [offline sorting file](../configs/tabletop.yaml).
+A workflow is a YAML or JSON mapping. Choose `harness` and `environment`, then supply a `model` or a set of named `models` for graph and local harnesses. The `task` and `evaluation` sections are optional. The SDK reads data only. No YAML field imports code or resolves environment variables. Start with the [offline sorting file](../configs/tabletop.yaml).
 
 ```bash
 python -m pip install -e .
@@ -14,6 +14,9 @@ robochord workflow configs/tabletop.yaml --out runs/sort
 
 | Configuration | Preparation | What to run |
 | --- | --- | --- |
+| [Conditional graph](../configs/graph.yaml) | Core | `robochord workflow configs/graph.yaml --out runs/graph` |
+| [Custom simulator, memory and scoring](../configs/lab.yaml) | Core and [local bindings](../examples/lab.py) | `python examples/lab.py --out runs/lab` |
+| [One policy across robots](../configs/embodiment.yaml) | `pip install -e ".[sim]"` | `robochord workflow configs/embodiment.yaml --out runs/body` |
 | [Sorting](../configs/tabletop.yaml) | Core | `robochord workflow configs/tabletop.yaml` |
 | [System 2/1/0](../configs/system210.yaml) | Core | `robochord workflow configs/system210.yaml --out runs/loop` |
 | [Feedback control](../configs/system210-reach.yaml) | `pip install -e ".[sim]"` | `robochord workflow configs/system210-reach.yaml --out runs/reach` |
@@ -28,6 +31,8 @@ robochord workflow configs/tabletop.yaml --out runs/sort
 
 ## Choose a harness
 
+- `type: graph` takes a mapping of named `models` and a [decision graph](graphs.md). Set `start`, `nodes` and an optional `max_hops` bound. A graph can contain cycles and rule-only branches.
+- `type: local` takes a `name` to resolve a caller-supplied harness. Use one `model` or route named `models` by request role.
 - `type: stepwise` requests a single structured action. `type: chunked` additionally requires a positive `chunk`. The last request shrinks to fit the remaining step budget.
 - `type: json` pairs with `mode: text` for an HTTP service or a local proposer returning JSON text. Native tools use `mode: tools`, the default.
 - `type: skills` exposes the five [Fetch skills](../src/robochord/pick.py) for `mujoco/pick`. Use `SkillHarness` in Python to define a new vocabulary.
@@ -86,3 +91,11 @@ This is an integration template. Validate each controller's action units, camera
 Use `seeds: [2, 7]` or `seed: 2` with `episodes: 6` for consecutive seeds. The runner resets the same simulator, rebinds role adapters from the factories and starts a fresh history on each seed. Factories can share read-only weights. Reset any external mutable state yourself. The defaults are seed 0, one episode, 50 steps and no independent call cap. Set `max_calls` explicitly for paid models. The top-level `task` changes the model's instruction. The simulator goal is determined by `environment.task`.
 
 Each seed can produce a JSON recording and an offline HTML report. With `rgb: true`, both include the camera images. `record_video: true` also writes an MP4 at 8 fps for visual inspection, including the initial frame. The playback speed does not represent the control frequency. A failure after initialization saves the executed prefix and stops the experiment. A completed experiment writes `summary.json` with package versions and per-episode summaries. For matched comparisons between independent agents see [experiments](experiments.md).
+
+## Replace the simulator, robot interface or evaluation
+
+Set `environment: {backend: local, name: my_sim}` and pass `factories={"my_sim": MyEnvironment}` in Python. The factory constructs a simulator with the [environment contract](adapters.md). A top-level `task` changes the instruction passed to the model. Define the simulator goal, rewards and termination inside your backend.
+
+Add an [embodiment](embodiment.md) to translate sensor readings and actions without changing the policy. The native simulator still validates its commands. For video from a local backend, provide JPEGs and declare `rgb: true`.
+
+Use `evaluation.metrics` to select built-in and custom [measurements](evaluation.md). For example, `metrics: [action_switches, calls_per_step]` writes scores to each recording and aggregates them in `summary.json`. Use `robochord score trace.json` to rescore a recording offline.

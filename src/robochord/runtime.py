@@ -18,7 +18,9 @@ from .contracts import (
     Request,
     Turn,
 )
+from .embodiment import EmbodiedEnv
 from .episode import Decision, Episode, Step
+from .graph import GraphHarness, ModelRouter
 from .hierarchy import Hierarchical
 from .skills import SkillHarness
 from .system210 import System210
@@ -35,6 +37,7 @@ class _MeteredModel(Generic[ReplyT]):
     limit: int | None
     calls: int = 0
     roles: list[str] = field(default_factory=list)
+    aliases: list[str] = field(default_factory=list)
 
     def propose(self, request: Request) -> ReplyT:
         return self.reserve(request)()
@@ -44,11 +47,17 @@ class _MeteredModel(Generic[ReplyT]):
         if self.limit is not None and self.calls >= self.limit:
             raise _CallLimit
         self.calls += 1
-        self.roles.append(
-            request.role
-            if request.role in ("planner", "executor", "verifier", "system2", "system1", "system0")
-            else "model"
-        )
+        if isinstance(self.inner, ModelRouter):
+            # Persist only explicitly registered aliases, never arbitrary request data.
+            self.aliases.append(request.role if request.role in self.inner.names else "unknown")
+            self.roles.append("model")
+        else:
+            self.roles.append(
+                request.role
+                if request.role
+                in ("planner", "executor", "verifier", "system2", "system1", "system0")
+                else "model"
+            )
         return partial(self.inner.propose, request)
 
 
@@ -154,6 +163,10 @@ class Agent(Generic[ReplyT]):
                             self.harness.last_tick
                             if isinstance(self.harness, System210)
                             else None,
+                            self.harness.last_path
+                            if isinstance(self.harness, GraphHarness)
+                            else (),
+                            tuple(meter.aliases[before:]),
                         )
                     )
 
@@ -174,6 +187,9 @@ class Agent(Generic[ReplyT]):
                             result.truncated,
                             result.success,
                             elapsed,
+                            self.env.last_native_action
+                            if isinstance(self.env, EmbodiedEnv)
+                            else None,
                         )
                     )
                     if result.success:

@@ -6,6 +6,30 @@ RoboChord 使用 [MIT 许可证](../LICENSE)。
 
 RoboChord 让你在同一仿真任务里替换模型和 Harness。Harness 是你写的决策程序。它决定模型能看到什么、什么时候被调用、如何解读返回值、执行几步再看环境。
 
+## 先创建自己的项目
+
+使用 Python 3.10 或更新版本。在独立环境中安装开发版后，执行以下命令。
+
+```bash
+python -m pip install "git+https://github.com/xingxiaoyang-888/RoboChord.git@main"
+robochord init my-agent
+cd my-agent
+python agent.py
+```
+
+打开 `runs/first/seed-7.html`，依次点 D1 和 D2。第一次决策调用模型，选出一种颜色。第二次直接按夹爪里积木的颜色放置。把 `agent.py` 里的 `min` 改成 `max`，再运行 `python agent.py --out runs/reverse`，就能看到两次运行首先拿起了不同的积木。整个实验在 CPU 上离线运行。
+
+| 想改什么 | 从哪里开始 |
+| --- | --- |
+| 模型 | 在 `agent.py` 中替换 `ChooseColor`，或注册多个模型 |
+| 系统架构 | 在 `workflow.yaml` 中改变节点、分支和连接顺序 |
+| Harness | 通过 `type: local` 接入自己的 `decide(turn, model)`，自行决定何时调用模型 |
+| 机器人形态 | 实现 `Embodiment`，转换传感器读数、策略目标和原生指令 |
+| 仿真器 | 用 `backend: local` 绑定自己的仿真环境工厂 |
+| 评价方式 | 修改 `holding_steps` 或用 `evaluate` 对旧轨迹计算新指标 |
+
+`init` 只会创建新目录。若文件夹已存在，请换一个项目名。接下来各节的 `examples/` 和 `configs/` 路径都以完整仓库为起点。
+
 ## 1. 无需模型和显卡，先看两种决策方式
 
 使用 Python 3.10 或更新版本。推荐在独立虚拟环境中运行。
@@ -38,6 +62,17 @@ python examples/hierarchy.py --out runs/team
 ```
 
 前两条命令检查并执行一份 YAML。最后一条运行规划器、执行器和验证器，每个角色都用本地规则。打开 `runs/team/seed-7.html`，选中一次决策，可以查看哪三次调用产生了哪两个动作。验证器拒绝时，执行器的整段候选动作都会被丢弃。详见[配置指南](workflows.md)。
+
+### 一次看懂六个可替换环节
+
+```bash
+python examples/lab.py --out runs/lab
+robochord score runs/lab/lookahead/seed-7.json runs/lab/single/seed-7.json
+```
+
+[这个实验](../examples/lab.py)在自己的仿真器中运行一辆轨道小车。目标只在第一帧可见。第一种方案记住目标，分别向两个策略请求长步和短步，再调用预测模型比较走完之后的位置。第二种方案改用自定义 Harness，每次只请求短步。两种方案都通过同一个适配器把正向位移转换为反向电机指令。
+
+打开 `runs/lab/lookahead/seed-7.html` 和 `runs/lab/single/seed-7.html`，可以跟踪节点、模型调用和实际动作。两者行程都是 7 个单位，前者用 4 个仿真步和 12 次模型调用，后者用 7 个仿真步和 7 次调用。你可以在[配置](../configs/lab.yaml)中替换组件，在 Python 里定义自己关心的测量方式。这里的模型都是可读的本地规则，便于研究决策过程。
 
 ### 自己搭建 System 2/1/0
 

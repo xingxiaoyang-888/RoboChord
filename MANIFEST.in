@@ -3,3 +3,4 @@ recursive-include docs/media *.gif
 recursive-include examples *.py
 recursive-include configs *.yaml
 include CHANGELOG.md CONTRIBUTING.md
+recursive-include src/robochord/starter *.md *.yaml

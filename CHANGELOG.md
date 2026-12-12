@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.4.0 · Unreleased
+## 0.5.0 · Unreleased
+
+- Start an editable offline project with `robochord init my-agent`. The wheel includes a Python entry point, a workflow and a short guide.
+- Compose a [decision graph](docs/graphs.md) with branches, bounded retries, per-episode memory and named models. Bring a custom harness or a local simulator through Python factories.
+- Use one policy across robots with an [embodiment adapter](docs/embodiment.md). Inspect policy actions and native commands together with graph paths in the replay.
+- [Score recordings offline](docs/evaluation.md) and compare custom metrics on paired seeds. Existing version 1 traces and recipes remain readable.
+
+## 0.4.0 · Main branch
 
 - Add [System 2/1/0](docs/system210.md) as an optional harness. Schedule subgoals and buffered targets at different rates. Switch between periodic, event-driven and hybrid replanning, with a synchronous or background planner.
 - Track absolute XYZ targets with feedback in FetchReach and PandaReach. Forward one-shot actions with `NativeControl` or register a custom controller.

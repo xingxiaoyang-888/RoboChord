@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import partial
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -13,6 +13,7 @@ from statistics import mean
 from typing import Any
 
 from .contracts import Observation, State
+from .evaluation import Metric, evaluate, summarize_metrics, validate_metrics, validate_scores
 from .runtime import Agent, _label
 from .validation import positive
 
@@ -52,6 +53,25 @@ def _fingerprint(environment: str, initial: Observation) -> str:
 def _check_initial(expected: str, label: str, seed: int, case: str, initial: Observation) -> None:
     if _fingerprint(label, initial) != expected:
         raise ValueError(f"Initial observations or environments differ for seed {seed} ({case})")
+
+
+def _paired_metrics(rows: list[State], baseline: list[State]) -> State:
+    """Use only seeds with scores on both sides for each metric's paired difference."""
+    summary = summarize_metrics(rows)
+    if not summary:
+        return {}
+    reference = {row["seed"]: row.get("metrics", {}) for row in baseline}
+    for name, stats in summary.items():
+        differences = []
+        for row in rows:
+            left = reference[row["seed"]].get(name)
+            right = row.get("metrics", {}).get(name)
+            if left is not None and right is not None:
+                differences.append(right - left)
+        delta = mean(differences) if differences else None
+        validate_scores({name: delta})
+        stats.update(paired=len(differences), delta=delta)
+    return summary
 
 
 @dataclass(frozen=True)
@@ -94,6 +114,8 @@ class Comparison:
                     ),
                 }
             )
+            if metrics := _paired_metrics(rows, baseline):
+                result[-1]["metrics"] = metrics
         return result
 
     def as_dict(self) -> State:
@@ -113,11 +135,14 @@ def compare(
     max_steps: int = 50,
     max_calls: int | None = None,
     output: str | Path | None = None,
+    metrics: Mapping[str, Metric] | None = None,
 ) -> Comparison:
     """Build a fresh Agent per case/seed. The first case is the paired baseline.
 
     When output is supplied it must be empty. Preserve completed traces and any
     partial episode on error, then re-raise instead of retrying paid requests.
+    Optional metrics read isolated episode copies after each run. A failed
+    metric leaves the original episode available for offline scoring.
     """
     ids = tuple(seeds)
     if not ids or not cases or any(not isinstance(k, str) or not k.strip() for k in cases):
@@ -129,6 +154,9 @@ def compare(
     positive(max_steps, "max_steps")
     if max_calls is not None:
         positive(max_calls, "max_calls", allow_zero=True)
+    if metrics is not None:
+        validate_metrics(metrics)
+        metrics = dict(metrics)
     root = Path(output) if output is not None else None
     if root:
         root.mkdir(parents=True, exist_ok=True)
@@ -140,6 +168,7 @@ def compare(
         for i, (name, factory) in enumerate(cases.items()):
             filename = f"case-{i + 1:02d}-seed-{seed}.json"
             with factory() as agent:
+                episode = None
                 try:
                     check: Callable[[Observation], None] | None = (
                         partial(_check_initial, first, _label(agent.env), seed, name)
@@ -153,9 +182,12 @@ def compare(
                         max_calls=max_calls,
                         check_initial=check,
                     )
+                    if metrics:
+                        episode = replace(episode, metrics=evaluate(episode, metrics))
                 finally:
-                    if root and agent.last_episode is not None:
-                        agent.last_episode.save(root / filename, images=True)
+                    recording = episode if episode is not None else agent.last_episode
+                    if root and recording is not None:
+                        recording.save(root / filename, images=True)
             if first is None:
                 first = _fingerprint(episode.environment, episode.initial)
             rows.append(

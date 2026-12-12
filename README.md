@@ -1,14 +1,14 @@
 # RoboChord
 
-**Build your own harness for embodied intelligence.**
+**Build your own embodied intelligence.**
 
 [![Checks](https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml/badge.svg)](https://github.com/xingxiaoyang-888/RoboChord/actions/workflows/checks.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-285e6c)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-MIT-177563)](LICENSE)
 
-[中文入门](docs/quickstart.zh-CN.md) · [System 2/1/0](docs/system210.md) · [Workflows](docs/workflows.md) · [LLM APIs](docs/providers.md) · [VLM](docs/vision.md) · [VLA](docs/vla.md) · [Harnesses](docs/adapters.md) · [Simulators](docs/simulation.md) · [Experiments](docs/experiments.md) · [Validation](docs/validation.md)
+[中文入门](docs/quickstart.zh-CN.md) · [Decision graphs](docs/graphs.md) · [Embodiments](docs/embodiment.md) · [Metrics](docs/evaluation.md) · [System 2/1/0](docs/system210.md) · [Workflows](docs/workflows.md) · [LLM APIs](docs/providers.md) · [VLM](docs/vision.md) · [VLA](docs/vla.md) · [Harnesses](docs/adapters.md) · [Simulators](docs/simulation.md) · [Experiments](docs/experiments.md) · [Validation](docs/validation.md)
 
-RoboChord is a simulation-only Python SDK for robot-use agents. A **model** proposes an answer. A **harness** decides when to ask, which tools to expose and how to turn the answer into actions. An **environment** defines the action space and supplies feedback. Write any of the three as a Python class and reuse the other two.
+RoboChord is a Python toolkit for building and studying embodied agents in simulation. Connect models, decide how they collaborate, and inspect the path from each observation to the executed robot command. You can replace every component from your own project.
 
 | Fetch · Pick and transport | Shadow Hand · Fingertip tracking |
 | :---: | :---: |
@@ -16,6 +16,44 @@ RoboChord is a simulation-only Python SDK for robot-use agents. A **model** prop
 | [Five skills, one planner](examples/pick_skills.py) | [20 native controls](src/robochord/models/hand.py) |
 
 Both clips are recorded MuJoCo observations from the offline examples. Playback is slowed for inspection.
+
+## Start your own project
+
+Install from this repository with Python 3.10 or later. The starter works offline on a CPU.
+
+```bash
+python -m pip install "git+https://github.com/xingxiaoyang-888/RoboChord.git@main"
+robochord init my-agent
+cd my-agent
+python agent.py
+```
+
+Open `runs/first/seed-7.html`. Click the first two decisions to see when the agent calls the model and when it uses a rule. Edit `agent.py` to change the policy or scoring function. Edit `workflow.yaml` to change the connections. Rerun with `python agent.py --out runs/second`.
+
+## Six independent choices
+
+| What you control | Interface | Try it |
+| --- | --- | --- |
+| Models | `Model` and `ModelRouter` | [Route requests to multiple models](docs/graphs.md) |
+| Architecture | Nodes, branches, loops and memory | [Compose a graph in YAML](configs/graph.yaml) |
+| Harness | `decide(turn, model)` | [Replace the scheduler](examples/lab.py) or [use three rates](docs/system210.md) |
+| Embodiment | Sensor, tool and action mappings | [Run one policy on Fetch and Panda](docs/embodiment.md) |
+| Simulator | `Environment` and local backend factories | [Bring a simulator](docs/graphs.md#replace-the-whole-harness) or [use a physics backend](docs/backends.md) |
+| Evaluation | Functions over an `Episode` | [Measure new properties of existing traces](docs/evaluation.md) |
+
+### One question, two architectures
+
+A simulated carriage sees its destination only on the first frame. Should the agent remember the goal and predict the effect of two proposed moves, or take a short step on every turn? [This experiment](docs/graphs.md#all-six-choices-in-one-experiment) uses all six interfaces. Run the following examples from a checkout.
+
+```bash
+git clone https://github.com/xingxiaoyang-888/RoboChord.git
+cd RoboChord
+python -m pip install -e .
+python examples/lab.py --out runs/lab
+robochord score runs/lab/lookahead/seed-7.json runs/lab/single/seed-7.json
+```
+
+Open the two HTML replays for seed 7. Both controllers travel seven units. One takes fewer steps, the other calls fewer models. The report shows graph paths, model aliases and both task-level and motor-level actions. [Change the experiment](configs/lab.yaml) or [supply a new metric](docs/evaluation.md) without editing the SDK.
 
 ## Build a decision loop
 
@@ -43,14 +81,9 @@ flowchart LR
 
 System 2 is optional. System 1 can emit native actions or targets for a feedback controller. System 0 reads a new observation on every simulator step. For a different decision loop, implement `decide(turn, model)` or choose a [built-in harness](docs/workflows.md#choose-a-harness).
 
-## First run
-
-In a fresh Python 3.10+ environment, run the symbolic sorting task. It needs no API key, GPU or simulator installation.
+### Compare interruption rules
 
 ```bash
-git clone https://github.com/xingxiaoyang-888/RoboChord.git
-cd RoboChord
-python -m pip install -e .
 python examples/system210.py --out runs/priority
 ```
 
@@ -104,7 +137,7 @@ Open `runs/pick/seed-2.html`, or share `seed-2.mp4`. For a machine without OpenG
 | [HTTP services](docs/providers.md) | OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, Gemini generateContent, Ollama chat | Five protocols, each tested with tools, text JSON and JPEG requests against local fixtures |
 | [Local vision](docs/vision.md) | Transformers image-text models that can rank named skills | Local checkpoint example for SmolVLM. The skill controller uses state |
 | [VLA policies](docs/vla.md) | OpenVLA, OpenPI (π₀ and π₀.₅), SmolVLA, GR00T, Octo | Five loaded-policy interfaces. SmolVLA base ran on CPU with synthetic input. Bring checkpoint-specific transforms |
-| [Harnesses](docs/workflows.md#choose-a-harness) | System 2/1/0, stepwise, chunked, JSON, skills, hierarchical | [Switch buffer behavior](examples/system210.py) or [review a proposed action sequence](examples/hierarchy.py) |
+| [Harnesses](docs/workflows.md#choose-a-harness) | Custom Python, decision graph, System 2/1/0, stepwise, chunked, JSON, skills, hierarchical | [Switch buffer behavior](examples/system210.py) or [review a proposed action sequence](examples/hierarchy.py) |
 | [Physics](docs/backends.md) | MuJoCo, PyBullet, ManiSkill, Isaac Lab on Isaac Sim | See [runtime checks and limits](docs/validation.md). Isaac Lab is contract-tested only |
 
 Use `python examples/hierarchy.py --out runs/team` to inspect the call order of all three roles. The [remote VLA template](configs/remote-vla.yaml) shows where a language planner, a trained controller and an optional critic fit. The human choosing a checkpoint supplies its observation and action transforms.

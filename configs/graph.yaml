@@ -1,0 +1,17 @@
+# The model chooses a block. A rule places the held block without inference.
+models:
+  picker: {provider: demo}
+harness:
+  type: graph
+  start: inspect
+  max_hops: 2
+  nodes:
+    inspect: {type: branch, field: held, equals: null, then: choose, otherwise: release}
+    choose: {type: propose, model: picker}
+    release: {type: act, action: place, from_state: {bin: held}}
+environment: {backend: tabletop}
+evaluation:
+  seeds: [2, 7]
+  max_steps: 6
+  max_calls: 3
+  metrics: [calls_per_step, inference_fraction, action_switches]

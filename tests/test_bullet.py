@@ -10,9 +10,11 @@ from robochord import (
     GoalPlanner,
     ReachControl,
     ReachPolicy,
+    Stepwise,
     System210,
     SystemModels,
 )
+from robochord.embodiment import EmbodiedEnv, ReachEmbodiment
 from robochord.envs.bullet import PandaReach
 from robochord.models import DemoPolicy
 
@@ -50,6 +52,17 @@ def test_system210_panda_tracks_between_policy_updates():
     assert first.fresh and not held.fresh and first.target == held.target
     assert run.steps[0].action != run.steps[1].action
     assert run.steps[1].reward > run.steps[0].reward
+
+
+def test_panda_reuses_stepwise_reach_policy():
+    env = EmbodiedEnv(PandaReach(rgb=True), ReachEmbodiment(gain=0.3))
+    with Agent(ReachPolicy(), Stepwise(), env) as agent:
+        run = agent.run("Reach the target", seed=2)
+    assert run.success and run.initial.image.startswith(b"\xff\xd8")
+    assert set(run.initial.state) == {"gripper_xyz", "achieved_goal", "desired_goal"}
+    assert run.steps[0].action == run.steps[1].action
+    assert run.steps[0].native_action != run.steps[1].native_action
+    assert all(s.action.name == "reach" and s.native_action.name == "control" for s in run.steps)
 
 
 def test_direct_step_validation():

@@ -21,6 +21,7 @@ class Step:
     truncated: bool
     success: bool | None
     env_ms: float
+    native_action: Action | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ class Decision:
     skill: Action | None = None
     roles: tuple[str, ...] = ()
     system: SystemTick | None = None
+    path: tuple[str, ...] = ()
+    calls: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,7 @@ class Episode:
     stop: str
     max_calls: int | None = None
     error: str | None = None
+    metrics: dict[str, float | int | None] | None = None
 
     @property
     def success(self) -> bool | None:
@@ -77,6 +81,7 @@ class Episode:
 
     def summary(self) -> State:
         return {
+            **({"metrics": dict(self.metrics)} if self.metrics else {}),
             "task": self.task,
             "seed": self.seed,
             "max_steps": self.max_steps,
@@ -101,9 +106,21 @@ class Episode:
                 result["jpeg"] = base64.b64encode(obs.image).decode("ascii")
             return result
 
+        def encode_step(step: Step) -> State:
+            result = asdict(step)
+            result["observation"] = encode(step.observation)
+            if step.native_action is None:
+                del result["native_action"]
+            return result
+
         def encode_decision(d: Decision) -> State:
             result = asdict(d)
             result["roles"] = list(d.roles)
+            for name in ("path", "calls"):
+                if result[name]:
+                    result[name] = list(result[name])
+                else:
+                    del result[name]
             if d.system is None:
                 del result["system"]
             else:
@@ -115,9 +132,7 @@ class Episode:
             "summary": self.summary(),
             "initial": encode(self.initial),
             "decisions": [encode_decision(d) for d in self.decisions],
-            "steps": [
-                {**asdict(step), "observation": encode(step.observation)} for step in self.steps
-            ],
+            "steps": [encode_step(step) for step in self.steps],
         }
 
     @classmethod

@@ -1,0 +1,8 @@
+# Change backend + task to pybullet + PandaReach-v0 for the same policy.
+model: {provider: demo}
+harness: {type: stepwise}
+environment:
+  backend: mujoco
+  task: reach
+  embodiment: {type: reach, gain: 0.3}
+evaluation: {seed: 2, max_steps: 50, metrics: [calls_per_step]}

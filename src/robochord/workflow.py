@@ -5,19 +5,32 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Hashable, Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from ._schema import _section, _string
 from .contracts import Environment, Harness, Model, State
 from .control import NativeControl, ReachControl, ReachPolicy
+from .embodiment import EmbodiedEnv, ReachEmbodiment
 from .envs import GymRobot, Tabletop
 from .envs.bridge import make_bridge
 from .envs.bullet import PandaReach
 from .envs.robotics import PRESETS
 from .episode import Episode
+from .evaluation import (
+    BUILTIN_METRICS,
+    Metric,
+    evaluate,
+    summarize_metrics,
+    validate_metrics,
+    validate_scores,
+)
 from .experiments import _versions
+from .graph import ModelRouter, validate_name
+from .graph_config import build_graph, check_graph
 from .harnesses import Chunked, JsonHarness, Stepwise
 from .hierarchy import Hierarchical, Team
 from .models import DemoPolicy, ZeroPolicy
@@ -29,7 +42,7 @@ from .skills import SkillHarness
 from .system210 import GoalPlanner, Schedule, System210, SystemModels
 from .validation import finite_json, positive
 
-BACKENDS = ("tabletop", "mujoco", "pybullet", "maniskill", "isaaclab")
+BACKENDS = ("tabletop", "mujoco", "pybullet", "maniskill", "isaaclab", "local")
 Factories = Mapping[str, Callable[[], Any]]
 
 
@@ -57,21 +70,10 @@ def load_workflow(path: str | Path) -> State:
     return _validated(data)
 
 
-def _section(obj: Any, path: str, required: str, optional: str = "") -> None:
-    if not isinstance(obj, dict):
-        raise ValueError(f"{path} must be a mapping")
-    missing = set(required.split()) - obj.keys()
-    allowed = (required + " " + optional).split()
-    if missing:
-        raise ValueError(f"{path} requires {', '.join(sorted(missing))}")
-    if any(k not in allowed for k in obj):
-        raise ValueError(f"Unknown field in {path}. Allowed fields: {', '.join(allowed)}")
-
-
-def _string(value: Any, path: str) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ValueError(f"Expected nonempty string at {path}")
-    return value
+def _bind(factories: Factories | None, name: str) -> Any:
+    if not factories or name not in factories or not callable(factories[name]):
+        raise ValueError(f"Bind {name} using a trusted Python factory before running")
+    return factories[name]()
 
 
 def _http(spec: State, keys: Mapping[str, str]) -> Model[Any]:
@@ -90,6 +92,8 @@ def _validate_model(spec: Any, role: str, env: State, kind: str) -> None:
     if not isinstance(spec, dict):
         raise ValueError(f"Expected a model specification for {role}")
     provider = _string(spec.get("provider"), role + ".provider")
+    if env.get("embodiment", {}).get("type") == "reach" and provider in ("zero", "vla"):
+        raise ValueError("The reach embodiment requires a policy that emits reach(xyz)")
     if role == "harness.system2.model":
         if provider == "demo":
             _section(spec, role, "provider")
@@ -99,7 +103,7 @@ def _validate_model(spec: Any, role: str, env: State, kind: str) -> None:
     if provider in PROVIDERS:
         _section(spec, role, "provider name base_url", "timeout mode")
         _http(spec, {})
-        if (spec.get("mode") == "text") != (kind == "json"):
+        if kind not in ("graph", "local") and (spec.get("mode") == "text") != (kind == "json"):
             raise ValueError("Text mode requires the json harness, and vice versa")
     elif provider in ("vla", "local", "vision"):
         _section(spec, role, "provider name")
@@ -200,12 +204,26 @@ def _validate_system(h: State, env: State, policy: State) -> None:
 
 def _canonical(config: State) -> State:
     """Normalize the two System 2/1/0 aliases without rewriting the caller's input."""
-    _section(config, "workflow", "harness environment", "model evaluation task")
+    _section(config, "workflow", "harness environment", "model models evaluation task")
     h = config["harness"]
     if isinstance(h, dict) and "type" not in h and h.get("architecture") == "system210":
         h = h.copy()
         h["type"] = h.pop("architecture")
         config = {**config, "harness": h}
+    if isinstance(h, dict) and h.get("type") in ("graph", "local"):
+        if h["type"] == "local":
+            _section(h, "harness", "type name")
+            _string(h["name"], "harness.name")
+        if "models" in config:
+            if "model" in config or not isinstance(config["models"], dict):
+                raise ValueError("Use a models mapping without a top-level model")
+            for alias in config["models"]:
+                validate_name(alias)
+        elif h["type"] == "graph" or "model" not in config:
+            raise ValueError("Supply models for a graph, or model or models for a local harness")
+        return config
+    if "models" in config:
+        raise ValueError("Named models require a graph or local harness")
     if isinstance(h, dict) and h.get("type") == "system210":
         _section(h, "harness", "type system1 system0", "system2 communication")
         s1 = h["system1"]
@@ -234,7 +252,11 @@ def _validated(config: State) -> State:
     if "task" in config:
         _string(config["task"], "task")
     env = config["environment"]
-    _section(env, "environment", "backend", "task rgb device")
+    if isinstance(env, dict) and env.get("backend") == "local":
+        _section(env, "environment", "backend name", "rgb embodiment")
+        _string(env["name"], "environment.name")
+    else:
+        _section(env, "environment", "backend", "task rgb device embodiment")
     backend, task = env["backend"], env.get("task")
     if backend not in BACKENDS:
         raise ValueError("Unknown environment backend")
@@ -255,9 +277,36 @@ def _validated(config: State) -> State:
         raise ValueError("Device selection is for maniskill and isaaclab")
     h = config["harness"]
     kind = h["type"]
-    _validate_model(config["model"], "model", env, kind)
-    if kind == "system210":
+    if "embodiment" in env:
+        body = env["embodiment"]
+        _section(body, "environment.embodiment", "type", "name gain")
+        if body["type"] == "reach":
+            _section(body, "environment.embodiment", "type", "gain")
+            if (backend, task) not in (("mujoco", "reach"), ("pybullet", "PandaReach-v0")):
+                raise ValueError("The reach embodiment requires FetchReach or PandaReach")
+            ReachEmbodiment(gain=body.get("gain", 0.8))
+        elif body["type"] == "local":
+            _section(body, "environment.embodiment", "type name")
+            _string(body["name"], "environment.embodiment.name")
+        else:
+            raise ValueError("Choose reach or local for environment.embodiment.type")
+        if kind == "skills":
+            raise ValueError(
+                "The built-in skills require the native Fetch observation and actions"
+            )
+    if "models" in config:
+        for alias, spec in config["models"].items():
+            _validate_model(spec, "models." + alias, env, kind)
+    else:
+        _validate_model(config["model"], "model", env, kind)
+    if kind == "graph":
+        check_graph(h, config["models"])
+    elif kind == "local":
+        pass  # The factory is supplied by Python. Checking YAML never instantiates it.
+    elif kind == "system210":
         _validate_system(h, env, config["model"])
+        if "embodiment" in env and h["system0"]["controller"] == "reach":
+            raise ValueError("ReachControl requires the native environment, remove embodiment")
     elif kind == "hierarchical":
         _section(h, "harness", "type executor", "chunk verifier retries")
         _validate_model(h["executor"], "executor", env, kind)
@@ -274,7 +323,14 @@ def _validated(config: State) -> State:
     else:
         raise ValueError("Unknown harness type")
     ev = config.get("evaluation", {})
-    _section(ev, "evaluation", "", "seed seeds episodes max_steps max_calls record_video")
+    _section(ev, "evaluation", "", "seed seeds episodes max_steps max_calls record_video metrics")
+    if "metrics" in ev:
+        names = ev["metrics"]
+        if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+            raise ValueError("Expected a list of metric names")
+        if len(set(names)) != len(names):
+            raise ValueError("Expected unique metric names")
+        validate_scores(dict.fromkeys(names))
     _seeds(ev)
     positive(ev.get("max_steps", 50), "max_steps")
     if "max_calls" in ev:
@@ -306,7 +362,28 @@ def build_agent(
     """The caller owns any external clients, weights and their resources."""
     config = _validated(config)
     model, harness = _components(config, factories, keys)
-    return Agent(model, harness, _environment(config["environment"]))
+    spec = config["environment"]
+    body = spec.get("embodiment")
+    adapter = None
+    if body is not None:
+        if body["type"] == "local":
+            adapter = _bind(factories, body["name"])
+            if adapter is None:
+                raise ValueError("An embodiment factory must return an adapter")
+        else:
+            adapter = ReachEmbodiment(gain=body.get("gain", 0.8))
+    if spec["backend"] == "local":
+        env = _bind(factories, spec["name"])
+    else:
+        env = _environment(spec)
+    try:
+        if not all(callable(getattr(env, key, None)) for key in ("reset", "step", "close")):
+            raise ValueError("An environment factory must return an Environment")
+        return Agent(model, harness, EmbodiedEnv(env, adapter) if adapter is not None else env)
+    except BaseException:
+        if callable(getattr(env, "close", None)):
+            env.close()
+        raise
 
 
 def _components(
@@ -317,9 +394,7 @@ def _components(
     h, env = config["harness"], config["environment"]
 
     def bind(name: str) -> Any:
-        if not factories or name not in factories:
-            raise ValueError(f"Bind {name} using a trusted Python factory before running")
-        return factories[name]()
+        return _bind(factories, name)
 
     def resolve(spec: State) -> Model[Any]:
         provider = spec["provider"]
@@ -330,7 +405,9 @@ def _components(
         if provider == "demo":
             if h["type"] == "skills":
                 return PickPlanner()
-            if h["type"] == "system210" and h["system0"]["controller"] == "reach":
+            if env.get("embodiment", {}).get("type") == "reach" or (
+                h["type"] == "system210" and h["system0"]["controller"] == "reach"
+            ):
                 return ReachPolicy()
             if env.get("task") == "hand":
                 from .models.hand import HandReachPolicy
@@ -347,9 +424,19 @@ def _components(
             raise ValueError("Local model factory must return an adapter with propose(request)")
         return loaded
 
-    model = resolve(config["model"])
+    model: Model[Any]
+    if "models" in config:
+        model = ModelRouter({name: resolve(spec) for name, spec in config["models"].items()})
+    else:
+        model = resolve(config["model"])
     harness: Harness[Any]
-    if h["type"] == "system210":
+    if h["type"] == "graph":
+        harness = build_graph(h, bind)
+    elif h["type"] == "local":
+        harness = bind(h["name"])
+        if not callable(getattr(harness, "decide", None)):
+            raise ValueError("A harness factory must return a Harness with decide(turn, model)")
+    elif h["type"] == "system210":
         planner: Model[Any] | None = None
         if "system2" in h:
             spec = h["system2"]["model"]
@@ -382,16 +469,33 @@ def _components(
     return model, harness
 
 
+def _select_metrics(ev: State, metrics: Mapping[str, Metric] | None) -> dict[str, Metric]:
+    if metrics is not None:
+        validate_metrics(metrics)
+    custom = {} if metrics is None else dict(metrics)
+    if custom.keys() & BUILTIN_METRICS.keys():
+        raise ValueError("Use distinct names for custom and built-in workflow metrics")
+    available = {**BUILTIN_METRICS, **custom}
+    selected: dict[str, Metric] = {}
+    for key in ev.get("metrics", custom):
+        if key not in available:
+            raise ValueError(f"Bind {key} using the metrics argument before running")
+        selected[key] = available[key]
+    return selected
+
+
 def run_workflow(
     config: State,
     *,
     output: str | Path | None = None,
     factories: Factories | None = None,
     keys: Mapping[str, str] | None = None,
+    metrics: Mapping[str, Metric] | None = None,
 ) -> list[State]:
     """Run one reset per seed. Reuse the simulator, rebuilding role adapters between seeds."""
     config = _validated(config)
     ev = config.get("evaluation", {})
+    selected = _select_metrics(ev, metrics)
     root = Path(output) if output else None
     if ev.get("record_video"):
         if root is None:
@@ -409,6 +513,7 @@ def run_workflow(
         for i, seed in enumerate(_seeds(ev)):
             if i:
                 agent.model, agent.harness = _components(config, factories, keys)
+            scored: Episode | None = None
             try:
                 episode = agent.run(
                     task,
@@ -416,13 +521,18 @@ def run_workflow(
                     max_steps=ev.get("max_steps", 50),
                     max_calls=ev.get("max_calls"),
                 )
+                if selected:
+                    scored = replace(episode, metrics=evaluate(episode, selected))
+                    episode = scored
             finally:
-                partial = agent.last_episode
+                partial = scored or agent.last_episode
                 if root and partial is not None:
                     _save(partial, root, ev.get("record_video", False))
             rows.append(episode.summary())
     if root:
-        summary = {"versions": _versions(), "episodes": rows}
+        summary: State = {"versions": _versions(), "episodes": rows}
+        if selected:
+            summary["metrics"] = summarize_metrics(rows)
         (root / "summary.json").write_text(
             json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
         )

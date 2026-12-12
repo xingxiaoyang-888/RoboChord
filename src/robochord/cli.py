@@ -15,6 +15,7 @@ from typing import Any
 from . import Agent, Chunked, Episode, Harness, JsonHarness, Model, Stepwise, compare
 from .envs import GymRobot, Tabletop
 from .envs.robotics import PRESETS
+from .evaluation import BUILTIN_METRICS, evaluate, summarize_metrics
 from .models import DemoPolicy, ZeroPolicy
 from .models.providers import PROVIDERS, make_chat
 from .workflow import load_workflow, run_workflow
@@ -71,6 +72,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="robochord", description=__doc__)
     parser.add_argument("--version", action="version", version="%(prog)s " + version("robochord"))
     commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="Create an editable, offline Python and YAML project")
+    init.add_argument("directory", type=Path, help="New directory to create")
     workflow = commands.add_parser("workflow", help="Validate or run a YAML experiment")
     workflow.add_argument("config", type=Path)
     workflow.add_argument(
@@ -112,6 +115,15 @@ def _parser() -> argparse.ArgumentParser:
         "--out", type=Path, help="Empty directory for comparison.json and individual traces"
     )
     sweep.add_argument("--json", action="store_true", help="Print the complete comparison as JSON")
+    score = commands.add_parser("score", help="Compute metrics from saved traces offline")
+    score.add_argument("traces", nargs="+", type=Path)
+    score.add_argument(
+        "--metrics",
+        nargs="+",
+        choices=tuple(BUILTIN_METRICS),
+        default=list(BUILTIN_METRICS),
+        help="Default to all built-in metrics",
+    )
     replay = commands.add_parser(
         "replay", help="Validate a saved trace and regenerate its offline report"
     )
@@ -229,6 +241,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "init":
+            from .starter import create_project
+
+            create_project(args.directory)
+            print(f"Created {args.directory}. Run python agent.py from inside that folder.")
+            return 0
+        if args.command == "score":
+            metrics = {name: BUILTIN_METRICS[name] for name in args.metrics}
+            rows = []
+            for path in args.traces:
+                episode = Episode.load(path)
+                rows.append(
+                    {
+                        "trace": str(path),
+                        "seed": episode.seed,
+                        "metrics": evaluate(episode, metrics),
+                    }
+                )
+            _print_json({"episodes": rows, "metrics": summarize_metrics(rows)})
+            return 0
         if args.command == "workflow":
             config = load_workflow(args.config)
             if args.check:
@@ -250,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.vision_dir:
                 from .models.vision import VisionPlanner
 
-                if config["model"]["provider"] != "vision":
+                if config.get("model", {}).get("provider") != "vision":
                     raise ValueError("--vision-dir requires provider vision")
                 bindings[config["model"]["name"]] = cache(
                     partial(VisionPlanner.from_local, args.vision_dir)

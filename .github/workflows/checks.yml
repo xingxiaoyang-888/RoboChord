@@ -36,6 +36,11 @@ jobs:
       - name: Exercise the offline CLI
         run: |
           robochord --version
+          robochord init runs/starter
+          python runs/starter/agent.py --out runs/first
+          robochord workflow configs/graph.yaml --out runs/graph
+          robochord score runs/graph/seed-2.json runs/graph/seed-7.json
+          python examples/lab.py --out runs/lab
           robochord inspect tabletop
           robochord workflow configs/tabletop.yaml --out runs/workflow
           robochord workflow configs/system210.yaml --out runs/loop
@@ -64,6 +69,7 @@ jobs:
       - run: mypy src/robochord
       - run: python -m pytest -q
       - run: robochord workflow configs/system210-reach.yaml --out runs/reach
+      - run: robochord workflow configs/embodiment.yaml --out runs/body
       - run: python examples/validate_sim.py --seeds 2
       - name: Exercise a planner and real MuJoCo rendering on a virtual display
         run: xvfb-run -a robochord workflow configs/pick.yaml --out runs/pick
