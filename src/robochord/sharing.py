@@ -143,10 +143,8 @@ def _recipe(path: Path, profile: str) -> str:
 
 def _directory(root: Path) -> None:
     info = root.lstat()
-    if not stat.S_ISDIR(info.st_mode) or (
-        hasattr(info, "st_file_attributes")
-        and info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT
-    ):
+    attributes = getattr(info, "st_file_attributes", 0)
+    if not stat.S_ISDIR(info.st_mode) or attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT:
         raise ValueError("Expected a bundle directory without links or junctions")
 
 
