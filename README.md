@@ -201,6 +201,18 @@ robochord workflow configs/system210-reach.yaml --out runs/reach
 
 In `runs/reach/seed-2.html`, watch the gripper move while its target stays fixed. Planning runs at 2 Hz, the policy updates targets at 5 Hz, and the controller reads feedback at 25 Hz in simulation time.
 
+### Change the object, keep the policy
+
+Try the same push on a pear and a carton. The [tabletop collection](assets/README.md) includes **12 CC0 objects** with separate visual and collision geometry. Place them in your own MuJoCo scene with `get_object("pear").add_to(...)` or export the whole pack as MJCF and URDF.
+
+```bash
+robochord assets --export runs/groceries
+python examples/push_object.py --object pear --rgb --out runs/pear
+python examples/push_object.py --object carton --rgb --out runs/carton
+```
+
+Compare the first contact and object motion in each `seed-7.html`. Omit `--rgb` to run without a display. Dimensions and physical parameters are editable simulation defaults.
+
 RoboChord focuses on simulation. Hardware drivers, physical deployment and model training are outside the project scope.
 
 [Contributing](CONTRIBUTING.md) · [Design notes / 中文](docs/design.zh-CN.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

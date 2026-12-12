@@ -4,3 +4,6 @@ recursive-include examples *.py
 recursive-include configs *.yaml
 include CHANGELOG.md CONTRIBUTING.md README.zh-CN.md
 recursive-include src/robochord/starter *.md *.yaml
+recursive-include assets *.md *.png
+include tools/prepare_food.py
+recursive-include src/robochord/assets *.json *.md *.txt *.obj *.mtl *.png

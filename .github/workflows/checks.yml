@@ -36,6 +36,7 @@ jobs:
       - name: Exercise the offline CLI
         run: |
           robochord --version
+          robochord assets --export runs/groceries
           robochord init runs/starter
           python runs/starter/agent.py --out runs/first
           robochord workflow configs/graph.yaml --out runs/graph
@@ -71,6 +72,7 @@ jobs:
       - run: robochord workflow configs/system210-reach.yaml --out runs/reach
       - run: robochord workflow configs/embodiment.yaml --out runs/body
       - run: python examples/validate_sim.py --seeds 2
+      - run: xvfb-run -a python examples/push_object.py --object apple --rgb --out runs/push
       - name: Exercise a planner and real MuJoCo rendering on a virtual display
         run: xvfb-run -a robochord workflow configs/pick.yaml --out runs/pick
       - name: Check skill recording
@@ -87,7 +89,7 @@ jobs:
         with:
           python-version: "3.10"
       - run: python -m pip install ".[bullet,dev]"
-      - run: python -m pytest -q tests/test_bullet.py
+      - run: python -m pytest -q tests/test_bullet.py tests/test_asset_physics.py
       - run: robochord workflow configs/pybullet.yaml --out runs/panda
 
   maniskill:

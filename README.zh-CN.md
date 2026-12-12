@@ -201,6 +201,18 @@ robochord workflow configs/system210-reach.yaml --out runs/reach
 
 打开 `runs/reach/seed-2.html`，观察目标位置不变时，控制量如何随着夹爪移动而改变。规划器以 2 Hz 更新子目标，策略以 5 Hz 给出目标坐标，控制器以 25 Hz 读取反馈。频率按仿真时间计算。
 
+### 保持策略不变，把梨换成纸盒
+
+同一套策略推动梨和纸盒，第一次接触后，两个物体的运动轨迹有什么区别？[桌面资产库](assets/README.md)内置 **12 个 CC0 物体**，外观网格与碰撞体分开定义。用 `get_object("pear").add_to(...)` 就能把梨放进自己的 MuJoCo 场景，也可以导出整套 MJCF 和 URDF。
+
+```bash
+robochord assets --export runs/groceries
+python examples/push_object.py --object pear --rgb --out runs/pear
+python examples/push_object.py --object carton --rgb --out runs/carton
+```
+
+打开两个目录下的 `seed-7.html`，对照接触信号和运动轨迹。无显示环境可以去掉 `--rgb`。尺寸、质量和摩擦系数均为可调整的仿真预设值。
+
 项目聚焦仿真，不包含真机驱动、部署和模型训练。
 
 [中文入门](docs/quickstart.zh-CN.md) · [设计思路](docs/design.zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [更新记录](CHANGELOG.md) · [MIT 许可证](LICENSE)

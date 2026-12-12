@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "source": {
+    "title": "Kenney Food Kit 2.0",
+    "url": "https://kenney.nl/assets/food-kit",
+    "license": "CC0-1.0",
+    "archive_sha256": "cdad90853682499b94c9fda2f87678b24bfd8f3264e0ed323f6b6a27fd7c6f6f"
+  },
+  "units": {
+    "size": "m",
+    "mass": "kg"
+  },
+  "up": "Z",
+  "friction": 0.7,
+  "objects": [
+    {
+      "name": "carton",
+      "size": [
+        0.064,
+        0.064,
+        0.1643259
+      ],
+      "mass": 0.44,
+      "collision": "box"
+    },
+    {
+      "name": "soda-can",
+      "size": [
+        0.066,
+        0.066,
+        0.1030066
+      ],
+      "mass": 0.35,
+      "collision": "cylinder"
+    },
+    {
+      "name": "bottle-ketchup",
+      "size": [
+        0.055,
+        0.0635085,
+        0.1500389
+      ],
+      "mass": 0.26,
+      "collision": "cylinder"
+    },
+    {
+      "name": "carton-small",
+      "size": [
+        0.055,
+        0.055,
+        0.0933915
+      ],
+      "mass": 0.18,
+      "collision": "box"
+    },
+    {
+      "name": "pear",
+      "size": [
+        0.07,
+        0.07,
+        0.0965525
+      ],
+      "mass": 0.16,
+      "collision": "convex"
+    },
+    {
+      "name": "can",
+      "size": [
+        0.075,
+        0.075,
+        0.08
+      ],
+      "mass": 0.32,
+      "collision": "cylinder"
+    },
+    {
+      "name": "peanut-butter",
+      "size": [
+        0.075,
+        0.075,
+        0.0940265
+      ],
+      "mass": 0.31,
+      "collision": "cylinder"
+    },
+    {
+      "name": "orange",
+      "size": [
+        0.068,
+        0.068,
+        0.0670014
+      ],
+      "mass": 0.165,
+      "collision": "convex"
+    },
+    {
+      "name": "chocolate-wrapper",
+      "size": [
+        0.14,
+        0.0966928,
+        0.0310917
+      ],
+      "mass": 0.09,
+      "collision": "box"
+    },
+    {
+      "name": "apple",
+      "size": [
+        0.072,
+        0.072,
+        0.0699675
+      ],
+      "mass": 0.155,
+      "collision": "convex"
+    },
+    {
+      "name": "tomato",
+      "size": [
+        0.065,
+        0.065,
+        0.0546471
+      ],
+      "mass": 0.12,
+      "collision": "convex"
+    },
+    {
+      "name": "waffle",
+      "size": [
+        0.1,
+        0.1,
+        0.0125
+      ],
+      "mass": 0.045,
+      "collision": "box"
+    }
+  ]
+}

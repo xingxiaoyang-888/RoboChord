@@ -74,6 +74,13 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Create an editable, offline Python and YAML project")
     init.add_argument("directory", type=Path, help="New directory to create")
+    assets = commands.add_parser("assets", help="List or export the bundled simulation objects")
+    assets.add_argument(
+        "--json", action="store_true", help="Print object metadata as JSON (size in m, mass in kg)"
+    )
+    assets.add_argument(
+        "--export", type=Path, metavar="DIRECTORY", help="Copy all assets to a new or empty folder"
+    )
     workflow = commands.add_parser("workflow", help="Validate or run a YAML experiment")
     workflow.add_argument("config", type=Path)
     workflow.add_argument(
@@ -184,6 +191,29 @@ def _print_json(data: object) -> None:
     print(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False))
 
 
+def _assets(args: argparse.Namespace) -> None:
+    from .assets import export_assets, list_objects
+
+    if args.export is not None:
+        path = export_assets(args.export)
+        print(f"Exported assets to {path}", file=sys.stderr if args.json else sys.stdout)
+        if not args.json:
+            return
+    objects = list_objects()
+    if args.json:
+        _print_json(
+            [
+                {"name": obj.name, "size": obj.size, "mass": obj.mass, "collision": obj.collision}
+                for obj in objects
+            ]
+        )
+        return
+    print(f"{'Name':<18} {'Size (m, X x Y x Z)':<26} {'Mass (kg)':>9}  Collision")
+    for obj in objects:
+        size = " x ".join(f"{v:g}" for v in obj.size)
+        print(f"{obj.name:<18} {size:<26} {obj.mass:9g}  {obj.collision}")
+
+
 def _run(args: argparse.Namespace) -> None:
     if args.save_images and not (args.trace and args.rgb):
         raise ValueError("--save-images needs --trace and --rgb")
@@ -246,6 +276,9 @@ def main(argv: list[str] | None = None) -> int:
 
             create_project(args.directory)
             print(f"Created {args.directory}. Run python agent.py from inside that folder.")
+            return 0
+        if args.command == "assets":
+            _assets(args)
             return 0
         if args.command == "score":
             metrics = {name: BUILTIN_METRICS[name] for name in args.metrics}
